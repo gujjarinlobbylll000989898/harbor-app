@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-aurora-bg: #0B0F17;
+  --color-aurora-surface: #111827;
+  --color-aurora-teal: #2DD4BF;
+  --color-aurora-amber: #F59E0B;
+
+  --color-paper-bg: #FAF7F2;
+  --color-paper-surface: #FFFFFF;
+  --color-paper-teal: #0F766E;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+}
+
+/* Midnight Aurora atmospheric backdrop */
+.harbor-canvas {
+  background-color: #FAF7F2;
+  background-image:
+    radial-gradient(ellipse 75% 55% at 15% -10%, rgba(15, 118, 110, 0.06), transparent 65%),
+    radial-gradient(ellipse 65% 45% at 90% 10%, rgba(217, 119, 6, 0.05), transparent 60%);
+}
+
+.dark .harbor-canvas {
+  background-color: #0B0F17;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 18% -10%, rgba(45, 212, 191, 0.11), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 88% 8%, rgba(245, 158, 11, 0.08), transparent 62%),
+    radial-gradient(ellipse 50% 40% at 50% 105%, rgba(45, 212, 191, 0.05), transparent 60%);
+}
+
+/* Frosted glass in Midnight Aurora, crisp Warm Paper surface in Light Mode */
+.harbor-surface {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(24, 34, 38, 0.09);
+  box-shadow: 0 1px 2px rgba(24, 34, 38, 0.04);
+}
+
+.dark .harbor-surface {
+  background-color: rgba(17, 24, 39, 0.64);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+}
+
+.harbor-surface-subtle {
+  background-color: #F4EFE6;
+  border: 1px solid rgba(24, 34, 38, 0.07);
+}
+
+.dark .harbor-surface-subtle {
+  background-color: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.harbor-input {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(24, 34, 38, 0.16);
+  color: #182226;
+  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.harbor-input::placeholder {
+  color: #6B7B82;
+}
+
+.harbor-input:focus {
+  outline: none;
+  border-color: #0F766E;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+}
+
+.dark .harbor-input {
+  background-color: rgba(11, 15, 23, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ECF2F7;
+}
+
+.dark .harbor-input::placeholder {
+  color: #7D8DA1;
+}
+
+.dark .harbor-input:focus {
+  border-color: #2DD4BF;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.16);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

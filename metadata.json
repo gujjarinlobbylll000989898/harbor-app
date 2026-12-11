@@ -1,0 +1,6 @@
+{
+  "name": "Harbor",
+  "description": "A calm, anonymous student wellbeing space with a supportive AI companion, crisis safety helplines, self-care tools, and private mentor handoff.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
