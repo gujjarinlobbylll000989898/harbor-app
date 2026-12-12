@@ -70,7 +70,7 @@ Respond strictly as JSON with this shape:
       parts: [{ text: message.trim() }],
     });
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: 'POST',
@@ -123,8 +123,3 @@ Respond strictly as JSON with this shape:
     });
   } catch (err) {
     return res.status(500).json({
-      error: 'Internal server error in /api/chat',
-      details: err instanceof Error ? err.message : String(err),
-    });
-  }
-}
