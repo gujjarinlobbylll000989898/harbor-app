@@ -48,48 +48,38 @@ function formatTime(seconds: number): string {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
+async function getAudiusHost(): Promise<string> {
+  try {
+    const res = await fetch('https://api.audius.co');
+    if (res.ok) {
+      const json = await res.json();
+      if (Array.isArray(json?.data) && json.data.length > 0) {
+        const host = json.data[0];
+        if (isSafeHttpsUrl(host)) return host.replace(/\/$/, '');
+      }
+    }
+  } catch {
+    // Fallback to default discovery provider
+  }
+  return 'https://discoveryprovider.audius.co';
+}
+
 async function searchMusicTracks(query: string): Promise<AudioTrack[]> {
   const encoded = encodeURIComponent(query.trim());
+  const host = await getAudiusHost();
 
-  const [itunesRes, audiusRes] = await Promise.allSettled([
-    fetch(`https://itunes.apple.com/search?term=${encoded}&media=music&limit=6`).then((r) => {
-      if (!r.ok) throw new Error(`iTunes HTTP ${r.status}`);
-      return r.json();
-    }),
-    fetch(
-      `https://discoveryprovider.audius.co/v1/tracks/search?query=${encoded}&app_name=harbor`
-    ).then((r) => {
-      if (!r.ok) throw new Error(`Audius HTTP ${r.status}`);
-      return r.json();
-    }),
-  ]);
+  const res = await fetch(
+    `${host}/v1/tracks/search?query=${encoded}&app_name=harbor`
+  );
+  if (!res.ok) throw new Error(`Audius HTTP ${res.status}`);
+  const data = await res.json();
 
   const tracks: AudioTrack[] = [];
 
-  if (itunesRes.status === 'fulfilled' && Array.isArray(itunesRes.value?.results)) {
-    for (const item of itunesRes.value.results) {
-      if (isSafeHttpsUrl(item?.previewUrl) && typeof item?.trackName === 'string') {
-        const artRaw = typeof item.artworkUrl100 === 'string' ? item.artworkUrl100 : '';
-        const artUrl = artRaw.startsWith('https://')
-          ? artRaw.replace('100x100bb', '200x200bb')
-          : '';
-        tracks.push({
-          id: `itunes_${String(item.trackId ?? crypto.randomUUID())}`,
-          title: item.trackName,
-          artist: typeof item.artistName === 'string' ? item.artistName : 'Unknown Artist',
-          artworkUrl: artUrl,
-          audioUrl: item.previewUrl,
-          source: 'itunes',
-          durationSec: 30,
-        });
-      }
-    }
-  }
-
-  if (audiusRes.status === 'fulfilled' && Array.isArray(audiusRes.value?.data)) {
-    for (const item of audiusRes.value.data.slice(0, 6)) {
+  if (Array.isArray(data?.data)) {
+    for (const item of data.data.slice(0, 10)) {
       if (typeof item?.id === 'string' && typeof item?.title === 'string') {
-        const streamUrl = `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(item.id)}/stream?app_name=harbor`;
+        const streamUrl = `${host}/v1/tracks/${encodeURIComponent(item.id)}/stream?app_name=harbor`;
         const artCandidate =
           item?.artwork?.['150x150'] || item?.artwork?.['480x480'] || '';
         tracks.push({
@@ -633,7 +623,7 @@ export const SoundsView: React.FC<SoundsViewProps> = ({ account }) => {
             Audio Music Search
           </h2>
           <p className="text-xs sm:text-sm text-[#526066] dark:text-[#94A3B8] leading-relaxed">
-            Search any song, artist, or mood to listen distraction-free—audio only, no videos. Results include full independent tracks (Audius) and 30-second song previews (iTunes).
+            Search any song, artist, or mood to listen distraction-free—audio only, no videos. Streams full-length independent tracks via Audius.
           </p>
         </div>
 
@@ -656,7 +646,7 @@ export const SoundsView: React.FC<SoundsViewProps> = ({ account }) => {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search any song or artist (e.g., Calm Piano, Lofi, Arijit Singh)..."
+                placeholder="Search any song or artist (e.g., Calm Piano, Lofi, Acoustic)..."
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm harbor-input"
               />
             </div>
