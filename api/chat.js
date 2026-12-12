@@ -123,7 +123,7 @@ Respond strictly as JSON with this shape:
     });
   } catch (err) {
     return res.status(500).json({
-error: 'Internal server error in /api/chat',
+      error: 'Internal server error in /api/chat',
       details: err instanceof Error ? err.message : String(err),
     });
   }
