@@ -11,6 +11,7 @@ import {
 } from './utils/storage';
 import { AuthScreen } from './components/AuthScreen';
 import { DesktopSidebar, MobileHeader, MobilePillDock } from './components/Navigation';
+import { HomeView } from './components/HomeView';
 import { ChatView } from './components/ChatView';
 import { BreatheView } from './components/BreatheView';
 import { MoodView } from './components/MoodView';
@@ -24,6 +25,7 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [language, setLanguage] = useState<LanguageMode>(() => loadLanguage());
   const [activeTab, setActiveTab] = useState<AppTab>('chat');
+  const [showHome, setShowHome] = useState(true);
   const [account, setAccount] = useState<StudentAccount | null>(() => {
     const email = loadSessionEmail();
     if (!email) return null;
@@ -50,16 +52,15 @@ export default function App() {
     saveLanguage(nextLang);
   };
 
+  const handleSelectTab = (tab: AppTab) => {
+    setActiveTab(tab);
+    setShowHome(false);
+  };
+
   const handleSignOut = () => {
-    if (account) {
-      try {
-        sessionStorage.removeItem(`harbor_crisis_email_sent_at_${account.anonymousId}`);
-      } catch {
-        // Ignore
-      }
-    }
     saveSessionEmail(null);
     setAccount(null);
+    setShowHome(true);
     setActiveTab('chat');
   };
 
@@ -70,6 +71,7 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
         onAuthenticated={(signedInAccount) => {
           setAccount(signedInAccount);
+          setShowHome(true);
           setActiveTab('chat');
         }}
       />
@@ -80,7 +82,7 @@ export default function App() {
     <div className="min-h-screen harbor-canvas text-[#182226] dark:text-[#ECF2F7] flex flex-col lg:flex-row">
       <DesktopSidebar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         account={account}
         theme={theme}
         onToggleTheme={handleToggleTheme}
@@ -92,32 +94,50 @@ export default function App() {
           account={account}
           theme={theme}
           onToggleTheme={handleToggleTheme}
-          onOpenMentor={() => setActiveTab('mentor')}
+          onOpenMentor={() => handleSelectTab('mentor')}
           onSignOut={handleSignOut}
           activeTab={activeTab}
         />
 
         <main className="flex-1 px-4 sm:px-8 lg:px-10 pt-6 pb-24 lg:py-7">
-          {activeTab === 'chat' && (
-            <ChatView
-              account={account}
-              language={language}
-              onChangeLanguage={handleChangeLanguage}
-              onOpenMentor={() => setActiveTab('mentor')}
-            />
+          {!showHome && (
+            <div className="max-w-5xl mx-auto w-full mb-4">
+              <button
+                type="button"
+                onClick={() => setShowHome(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold harbor-surface text-[#182226] dark:text-[#ECF2F7] hover:text-[#FF5B00] transition-colors cursor-pointer"
+              >
+                ← All Services
+              </button>
+            </div>
           )}
-          {activeTab === 'breathe' && <BreatheView account={account} />}
-          {activeTab === 'mood' && <MoodView account={account} />}
-          {activeTab === 'focus' && <FocusView account={account} />}
-          {activeTab === 'journal' && <JournalView account={account} />}
-          {activeTab === 'sounds' && <SoundsView account={account} />}
-          {activeTab === 'resources' && (
-            <ResourcesView onOpenMentor={() => setActiveTab('mentor')} />
+
+          {showHome ? (
+            <HomeView account={account} onNavigate={handleSelectTab} />
+          ) : (
+            <>
+              {activeTab === 'chat' && (
+                <ChatView
+                  account={account}
+                  language={language}
+                  onChangeLanguage={handleChangeLanguage}
+                  onOpenMentor={() => handleSelectTab('mentor')}
+                />
+              )}
+              {activeTab === 'breathe' && <BreatheView account={account} />}
+              {activeTab === 'mood' && <MoodView account={account} />}
+              {activeTab === 'focus' && <FocusView account={account} />}
+              {activeTab === 'journal' && <JournalView account={account} />}
+              {activeTab === 'sounds' && <SoundsView />}
+              {activeTab === 'resources' && (
+                <ResourcesView onOpenMentor={() => handleSelectTab('mentor')} />
+              )}
+              {activeTab === 'mentor' && <MentorHandoffView account={account} />}
+            </>
           )}
-          {activeTab === 'mentor' && <MentorHandoffView account={account} />}
         </main>
 
-        <MobilePillDock activeTab={activeTab} onSelectTab={setActiveTab} />
+        <MobilePillDock activeTab={activeTab} onSelectTab={handleSelectTab} />
       </div>
     </div>
   );
