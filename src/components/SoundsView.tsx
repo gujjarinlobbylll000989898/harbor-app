@@ -59,8 +59,9 @@ const QUICK_QUERIES = [
   'Lofi Chill',
   'Arijit Singh',
   'Karan Aujla',
+  'Diljit Dosanjh',
   'Ambient Piano',
-  'Study Focus',
+  'Hindi Acoustic',
 ];
 
 function decodeHtml(text: string): string {
@@ -206,124 +207,120 @@ export const SoundsView: React.FC = () => {
     setLoading(true);
     setSearchError(null);
 
-    const combined: MusicTrack[] = [];
-
-    // 1. JioSaavn Full-Length Songs (Bollywood, Punjabi, English, Lofi)
-    try {
-      const saavnBase = 'https://saavn.sumit.co/api/search/songs';
-      const saavnRes = await fetch(
-        `${saavnBase}?query=${encodeURIComponent(clean)}&page=0&limit=12`
+    const fetchSaavn = async (): Promise<MusicTrack[]> => {
+      const out: MusicTrack[] = [];
+      const res = await fetch(
+        `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(clean)}&page=0&limit=25`
       );
-      if (saavnRes.ok) {
-        const saavnJson = await saavnRes.json();
-        const results = saavnJson?.['data']?.['results'];
-        if (Array.isArray(results)) {
-          for (const song of results) {
-            const songId = song?.['id'];
-            const songName = song?.['name'];
-            const downloads = song?.['downloadUrl'];
-            const bestDownload =
-              Array.isArray(downloads) && downloads.length > 0
-                ? downloads[downloads.length - 1]?.['url']
-                : '';
-            const images = song?.['image'];
-            const bestImg =
-              Array.isArray(images) && images.length > 0
-                ? images[images.length - 1]?.['url']
-                : '';
-            const primaryArtists = song?.['artists']?.['primary'];
-            const artistNames = Array.isArray(primaryArtists)
-              ? Array.from(primaryArtists, (a: { name?: string }) => a?.['name'] || '')
-                  .filter(Boolean)
-                  .join(', ')
-              : 'Artist';
+      if (!res.ok) return out;
+      const json = await res.json();
+      const results = json?.['data']?.['results'];
+      if (!Array.isArray(results)) return out;
+      for (const song of results) {
+        const songId = song?.['id'];
+        const songName = song?.['name'];
+        const downloads = song?.['downloadUrl'];
+        const bestDownload =
+          Array.isArray(downloads) && downloads.length > 0
+            ? downloads[downloads.length - 1]?.['url']
+            : '';
+        const images = song?.['image'];
+        const bestImg =
+          Array.isArray(images) && images.length > 0
+            ? images[images.length - 1]?.['url']
+            : '';
+        const primaryArtists = song?.['artists']?.['primary'];
+        const artistNames = Array.isArray(primaryArtists)
+          ? Array.from(primaryArtists, (a: { name?: string }) => a?.['name'] || '')
+              .filter(Boolean)
+              .join(', ')
+          : 'Artist';
 
-            if (songId && songName && bestDownload) {
-              combined.push({
-                trackKey: `saavn-${String(songId)}`,
-                title: decodeHtml(String(songName)),
-                artist: decodeHtml(artistNames || 'Artist'),
-                artworkUrl: String(bestImg || ''),
-                streamUrl: String(bestDownload),
-                durationSec: Number(song?.['duration']) || 180,
-                source: 'full',
-              });
-            }
-          }
+        if (songId && songName && bestDownload) {
+          out.push({
+            trackKey: `saavn-${String(songId)}`,
+            title: decodeHtml(String(songName)),
+            artist: decodeHtml(artistNames || 'Artist'),
+            artworkUrl: String(bestImg || ''),
+            streamUrl: String(bestDownload),
+            durationSec: Number(song?.['duration']) || 180,
+            source: 'full',
+          });
         }
       }
-    } catch {
-      // Fall through to Audius
-    }
+      return out;
+    };
 
-    // 2. Audius Full-Length Indie / Lofi Tracks (if fewer than 6 results)
-    if (combined.length < 6) {
-      try {
-        const audiusRes = await fetch(
-          `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(clean)}&app_name=HarborApp`
-        );
-        if (audiusRes.ok) {
-          const audiusJson = await audiusRes.json();
-          const items = audiusJson?.['data'];
-          if (Array.isArray(items)) {
-            for (const item of items.slice(0, 8)) {
-              const itemId = item?.['id'];
-              const itemTitle = item?.['title'];
-              if (itemId && itemTitle) {
-                combined.push({
-                  trackKey: `audius-${String(itemId)}`,
-                  title: String(itemTitle),
-                  artist: item?.['user']?.['name'] || 'Independent Artist',
-                  artworkUrl:
-                    item?.['artwork']?.['150x150'] ||
-                    item?.['artwork']?.['480x480'] ||
-                    '',
-                  streamUrl: `https://api.audius.co/v1/tracks/${String(itemId)}/stream?app_name=HarborApp`,
-                  durationSec: Number(item?.['duration']) || 180,
-                  source: 'full',
-                });
-              }
-            }
-          }
+    const fetchAudius = async (): Promise<MusicTrack[]> => {
+      const out: MusicTrack[] = [];
+      const res = await fetch(
+        `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(clean)}&app_name=HarborApp`
+      );
+      if (!res.ok) return out;
+      const json = await res.json();
+      const items = json?.['data'];
+      if (!Array.isArray(items)) return out;
+      for (const item of items.slice(0, 10)) {
+        const itemId = item?.['id'];
+        const itemTitle = item?.['title'];
+        if (itemId && itemTitle) {
+          out.push({
+            trackKey: `audius-${String(itemId)}`,
+            title: String(itemTitle),
+            artist: item?.['user']?.['name'] || 'Independent Artist',
+            artworkUrl:
+              item?.['artwork']?.['150x150'] ||
+              item?.['artwork']?.['480x480'] ||
+              '',
+            streamUrl: `https://api.audius.co/v1/tracks/${String(itemId)}/stream?app_name=HarborApp`,
+            durationSec: Number(item?.['duration']) || 180,
+            source: 'full',
+          });
         }
-      } catch {
-        // Fall through to iTunes
       }
-    }
+      return out;
+    };
 
-    // 3. iTunes Preview Fallback (only if both full-length sources return empty)
-    if (combined.length === 0) {
-      try {
-        const itunesBase = 'https://' + 'itunes.apple.com/search';
-        const itunesRes = await fetch(
-          `${itunesBase}?term=${encodeURIComponent(clean)}&media=music&limit=10`
-        );
-        if (itunesRes.ok) {
-          const itunesJson = await itunesRes.json();
-          const results = itunesJson?.['results'];
-          if (Array.isArray(results)) {
-            for (const item of results) {
-              const tId = item?.['trackId'];
-              const tName = item?.['trackName'];
-              const pUrl = item?.['previewUrl'];
-              if (tId && tName && pUrl) {
-                combined.push({
-                  trackKey: `itunes-${String(tId)}`,
-                  title: String(tName),
-                  artist: item?.['artistName'] || 'Artist',
-                  artworkUrl: item?.['artworkUrl100'] || '',
-                  streamUrl: String(pUrl),
-                  durationSec: 30,
-                  source: 'preview',
-                });
-              }
-            }
-          }
+    const fetchItunes = async (): Promise<MusicTrack[]> => {
+      const out: MusicTrack[] = [];
+      const itunesBase = 'https://' + 'itunes.apple.com/search';
+      const res = await fetch(
+        `${itunesBase}?term=${encodeURIComponent(clean)}&country=IN&media=music&limit=25`
+      );
+      if (!res.ok) return out;
+      const json = await res.json();
+      const results = json?.['results'];
+      if (!Array.isArray(results)) return out;
+      for (const item of results) {
+        const tId = item?.['trackId'];
+        const tName = item?.['trackName'];
+        const pUrl = item?.['previewUrl'];
+        if (tId && tName && pUrl) {
+          out.push({
+            trackKey: `itunes-${String(tId)}`,
+            title: String(tName),
+            artist: item?.['artistName'] || 'Artist',
+            artworkUrl: item?.['artworkUrl100'] || '',
+            streamUrl: String(pUrl),
+            durationSec: 30,
+            source: 'preview',
+          });
         }
-      } catch {
-        // Ignore
       }
-    }
+      return out;
+    };
+
+    const [saavnRes, audiusRes, itunesRes] = await Promise.allSettled([
+      fetchSaavn(),
+      fetchAudius(),
+      fetchItunes(),
+    ]);
+
+    const saavnTracks = saavnRes.status === 'fulfilled' ? saavnRes.value : [];
+    const audiusTracks = audiusRes.status === 'fulfilled' ? audiusRes.value : [];
+    const itunesTracks = itunesRes.status === 'fulfilled' ? itunesRes.value : [];
+
+    const combined = [...saavnTracks, ...audiusTracks, ...itunesTracks];
 
     if (combined.length === 0) {
       setSearchError('No playable tracks found. Try another keyword.');
@@ -445,7 +442,7 @@ export const SoundsView: React.FC = () => {
             Focus & Chill Music
           </h2>
           <p className="text-xs text-[#526066] dark:text-[#94A3B8] mt-0.5">
-            Search any Hindi, Punjabi, English, or Lofi song — full-length audio playback.
+            Full-length Hindi, Punjabi, English & Lofi songs first, plus preview fallback.
           </p>
         </div>
 
@@ -520,7 +517,13 @@ export const SoundsView: React.FC = () => {
                     </div>
                     <div className="text-xs text-[#526066] dark:text-[#94A3B8] truncate">
                       {track.artist} · {formatDuration(track.durationSec)}{' '}
-                      <span className="opacity-75">
+                      <span
+                        className={
+                          track.source === 'full'
+                            ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                            : 'opacity-75'
+                        }
+                      >
                         ({track.source === 'full' ? 'Full Song' : 'Preview'})
                       </span>
                     </div>
