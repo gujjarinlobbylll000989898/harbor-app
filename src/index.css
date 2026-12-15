@@ -1,117 +1,80 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
+
 @custom-variant dark (&:where(.dark, .dark *));
-
-@theme {
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --color-aurora-bg: #070B14;
-  --color-aurora-surface: #111827;
-  --color-aurora-teal: #2DD4BF;
-  --color-aurora-amber: #F59E0B;
-
-  --color-paper-bg: #FFF9F5;
-  --color-paper-surface: #FFFFFF;
-  --color-paper-teal: #0F766E;
-}
 
 @layer base {
   html {
-    font-family: var(--font-sans);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     scroll-behavior: smooth;
   }
 
-  h1, h2, .font-display {
-    font-family: var(--font-serif);
-    text-wrap: balance;
+  .font-display {
+    font-family: 'Instrument Serif', Georgia, serif;
+    letter-spacing: -0.015em;
   }
 
-  .dark body {
-    letter-spacing: 0.008em;
+  .font-mono {
+    font-family: 'JetBrains Mono', monospace;
   }
 }
 
-/* Vibrant Sunrise Pastel (Light) & Vivid Midnight Aurora (Dark) */
+/* Vibrant Light Mode: Sunrise Coral, Ocean Aqua & Soft Lavender */
 .harbor-canvas {
-  background-color: #FFF9F5;
+  background-color: #fff6f0;
   background-image:
-    radial-gradient(ellipse 70% 55% at 8% 0%, rgba(255, 107, 43, 0.20), transparent 60%),
-    radial-gradient(ellipse 70% 55% at 92% 6%, rgba(20, 184, 166, 0.20), transparent 60%),
-    radial-gradient(ellipse 65% 55% at 50% 98%, rgba(168, 85, 247, 0.16), transparent 62%);
+    radial-gradient(at 10% 10%, rgba(255, 138, 101, 0.34) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(45, 212, 191, 0.34) 0px, transparent 50%),
+    radial-gradient(at 85% 88%, rgba(167, 139, 250, 0.32) 0px, transparent 52%),
+    radial-gradient(at 15% 85%, rgba(251, 191, 36, 0.24) 0px, transparent 48%),
+    linear-gradient(135deg, #fff4ec 0%, #f0fdfa 52%, #f5f3ff 100%);
   background-attachment: fixed;
 }
 
+/* Vibrant Dark Mode: Midnight Aurora (Teal, Violet & Warm Coral) */
 .dark .harbor-canvas {
-  background-color: #070B14;
+  background-color: #070b18;
   background-image:
-    radial-gradient(ellipse 75% 55% at 12% -5%, rgba(45, 212, 191, 0.24), transparent 62%),
-    radial-gradient(ellipse 65% 50% at 90% 8%, rgba(249, 115, 22, 0.20), transparent 60%),
-    radial-gradient(ellipse 65% 50% at 50% 102%, rgba(168, 85, 247, 0.22), transparent 62%);
+    radial-gradient(at 12% 14%, rgba(20, 184, 166, 0.28) 0px, transparent 52%),
+    radial-gradient(at 88% 16%, rgba(139, 92, 246, 0.30) 0px, transparent 50%),
+    radial-gradient(at 82% 85%, rgba(244, 114, 182, 0.22) 0px, transparent 52%),
+    radial-gradient(at 18% 82%, rgba(56, 189, 248, 0.22) 0px, transparent 48%),
+    linear-gradient(145deg, #070b18 0%, #0d162c 55%, #15102b 100%);
   background-attachment: fixed;
 }
 
-/* Glossy frosted glass cards */
+/* Glassmorphic colorful cards */
 .harbor-surface {
-  background-color: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow:
-    0 8px 28px -8px rgba(15, 118, 110, 0.12),
-    0 2px 6px rgba(255, 107, 43, 0.06);
+    0 12px 32px -12px rgba(15, 118, 110, 0.14),
+    0 4px 12px -4px rgba(139, 92, 246, 0.08);
 }
 
 .dark .harbor-surface {
-  background-color: rgba(17, 24, 39, 0.72);
+  background: rgba(15, 23, 42, 0.72);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 14px 36px -12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .harbor-surface-subtle {
-  background-color: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(15, 118, 110, 0.12);
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(15, 23, 42, 0.07);
 }
 
 .dark .harbor-surface-subtle {
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(30, 41, 59, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.harbor-input {
-  background-color: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(24, 34, 38, 0.14);
-  color: #182226;
-  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.harbor-input::placeholder {
-  color: #6B7B82;
-}
-
-.harbor-input:focus {
-  outline: none;
-  border-color: #FF5B00;
-  box-shadow: 0 0 0 3px rgba(255, 91, 0, 0.15);
-}
-
-.dark .harbor-input {
-  background-color: rgba(11, 15, 23, 0.80);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #ECF2F7;
-}
-
-.dark .harbor-input::placeholder {
-  color: #7D8DA1;
-}
-
-.dark .harbor-input:focus {
-  border-color: #2DD4BF;
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.20);
-}
-
+/* Clean custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -122,28 +85,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.25);
+  background: rgba(15, 118, 110, 0.28);
   border-radius: 9999px;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  background: rgba(45, 212, 191, 0.28);
 }
