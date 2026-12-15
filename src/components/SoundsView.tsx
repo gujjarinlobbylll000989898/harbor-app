@@ -28,7 +28,7 @@ interface MusicTrack {
   artworkUrl: string;
   streamUrl: string;
   durationSec: number;
-  source: 'audius' | 'itunes';
+  source: 'full' | 'preview';
 }
 
 const AMBIENT_TRACKS: AmbientTrack[] = [
@@ -58,27 +58,16 @@ const AMBIENT_TRACKS: AmbientTrack[] = [
 const QUICK_QUERIES = [
   'Lofi Chill',
   'Arijit Singh',
+  'Karan Aujla',
   'Ambient Piano',
-  'Rainy Night Jazz',
-  'Binaural Focus',
+  'Study Focus',
 ];
 
-const AUDIUS_FALLBACK_HOST = 'https://discoveryprovider.audius.co';
-
-async function getAudiusHost(): Promise<string> {
-  try {
-    const res = await fetch('https://api.audius.co');
-    if (res.ok) {
-      const json = await res.json();
-      const hostList = json?.['data'];
-      if (Array.isArray(hostList) && hostList.length > 0) {
-        return String(hostList[0]);
-      }
-    }
-  } catch {
-    // Fallback below
-  }
-  return AUDIUS_FALLBACK_HOST;
+function decodeHtml(text: string): string {
+  return text
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&amp;/g, '&');
 }
 
 function formatDuration(sec: number): string {
@@ -219,68 +208,121 @@ export const SoundsView: React.FC = () => {
 
     const combined: MusicTrack[] = [];
 
-    // 1. Audius full-length indie/lofi tracks
+    // 1. JioSaavn Full-Length Songs (Bollywood, Punjabi, English, Lofi)
     try {
-      const host = await getAudiusHost();
-      const audiusRes = await fetch(
-        `${host}/v1/tracks/search?query=${encodeURIComponent(clean)}&app_name=HarborApp`
+      const saavnBase = 'https://saavn.sumit.co/api/search/songs';
+      const saavnRes = await fetch(
+        `${saavnBase}?query=${encodeURIComponent(clean)}&page=0&limit=12`
       );
-      if (audiusRes.ok) {
-        const audiusJson = await audiusRes.json();
-        const rawItems = audiusJson?.['data'];
-        const items = Array.isArray(rawItems) ? rawItems : [];
-        for (const item of items.slice(0, 10)) {
-          const itemId = item?.['id'];
-          const itemTitle = item?.['title'];
-          if (itemId && itemTitle) {
-            combined.push({
-              trackKey: `audius-${String(itemId)}`,
-              title: String(itemTitle),
-              artist: item?.['user']?.['name'] || 'Independent Artist',
-              artworkUrl:
-                item?.['artwork']?.['150x150'] ||
-                item?.['artwork']?.['480x480'] ||
-                '',
-              streamUrl: `${host}/v1/tracks/${String(itemId)}/stream?app_name=HarborApp`,
-              durationSec: Number(item?.['duration']) || 180,
-              source: 'audius',
-            });
+      if (saavnRes.ok) {
+        const saavnJson = await saavnRes.json();
+        const results = saavnJson?.['data']?.['results'];
+        if (Array.isArray(results)) {
+          for (const song of results) {
+            const songId = song?.['id'];
+            const songName = song?.['name'];
+            const downloads = song?.['downloadUrl'];
+            const bestDownload =
+              Array.isArray(downloads) && downloads.length > 0
+                ? downloads[downloads.length - 1]?.['url']
+                : '';
+            const images = song?.['image'];
+            const bestImg =
+              Array.isArray(images) && images.length > 0
+                ? images[images.length - 1]?.['url']
+                : '';
+            const primaryArtists = song?.['artists']?.['primary'];
+            const artistNames = Array.isArray(primaryArtists)
+              ? Array.from(primaryArtists, (a: { name?: string }) => a?.['name'] || '')
+                  .filter(Boolean)
+                  .join(', ')
+              : 'Artist';
+
+            if (songId && songName && bestDownload) {
+              combined.push({
+                trackKey: `saavn-${String(songId)}`,
+                title: decodeHtml(String(songName)),
+                artist: decodeHtml(artistNames || 'Artist'),
+                artworkUrl: String(bestImg || ''),
+                streamUrl: String(bestDownload),
+                durationSec: Number(song?.['duration']) || 180,
+                source: 'full',
+              });
+            }
           }
         }
       }
     } catch {
-      // Continue to iTunes fallback
+      // Fall through to Audius
     }
 
-    // 2. iTunes commercial song previews (for Bollywood/Pop)
-    try {
-      const itunesBase = 'https://' + 'itunes.apple.com/search';
-      const itunesRes = await fetch(
-        `${itunesBase}?term=${encodeURIComponent(clean)}&media=music&limit=10`
-      );
-      if (itunesRes.ok) {
-        const itunesJson = await itunesRes.json();
-        const rawResults = itunesJson?.['results'];
-        const results = Array.isArray(rawResults) ? rawResults : [];
-        for (const item of results) {
-          const tId = item?.['trackId'];
-          const tName = item?.['trackName'];
-          const pUrl = item?.['previewUrl'];
-          if (tId && tName && pUrl) {
-            combined.push({
-              trackKey: `itunes-${String(tId)}`,
-              title: String(tName),
-              artist: item?.['artistName'] || 'Artist',
-              artworkUrl: item?.['artworkUrl100'] || '',
-              streamUrl: String(pUrl),
-              durationSec: 30,
-              source: 'itunes',
-            });
+    // 2. Audius Full-Length Indie / Lofi Tracks (if fewer than 6 results)
+    if (combined.length < 6) {
+      try {
+        const audiusRes = await fetch(
+          `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(clean)}&app_name=HarborApp`
+        );
+        if (audiusRes.ok) {
+          const audiusJson = await audiusRes.json();
+          const items = audiusJson?.['data'];
+          if (Array.isArray(items)) {
+            for (const item of items.slice(0, 8)) {
+              const itemId = item?.['id'];
+              const itemTitle = item?.['title'];
+              if (itemId && itemTitle) {
+                combined.push({
+                  trackKey: `audius-${String(itemId)}`,
+                  title: String(itemTitle),
+                  artist: item?.['user']?.['name'] || 'Independent Artist',
+                  artworkUrl:
+                    item?.['artwork']?.['150x150'] ||
+                    item?.['artwork']?.['480x480'] ||
+                    '',
+                  streamUrl: `https://api.audius.co/v1/tracks/${String(itemId)}/stream?app_name=HarborApp`,
+                  durationSec: Number(item?.['duration']) || 180,
+                  source: 'full',
+                });
+              }
+            }
           }
         }
+      } catch {
+        // Fall through to iTunes
       }
-    } catch {
-      // Ignore if iTunes fails
+    }
+
+    // 3. iTunes Preview Fallback (only if both full-length sources return empty)
+    if (combined.length === 0) {
+      try {
+        const itunesBase = 'https://' + 'itunes.apple.com/search';
+        const itunesRes = await fetch(
+          `${itunesBase}?term=${encodeURIComponent(clean)}&media=music&limit=10`
+        );
+        if (itunesRes.ok) {
+          const itunesJson = await itunesRes.json();
+          const results = itunesJson?.['results'];
+          if (Array.isArray(results)) {
+            for (const item of results) {
+              const tId = item?.['trackId'];
+              const tName = item?.['trackName'];
+              const pUrl = item?.['previewUrl'];
+              if (tId && tName && pUrl) {
+                combined.push({
+                  trackKey: `itunes-${String(tId)}`,
+                  title: String(tName),
+                  artist: item?.['artistName'] || 'Artist',
+                  artworkUrl: item?.['artworkUrl100'] || '',
+                  streamUrl: String(pUrl),
+                  durationSec: 30,
+                  source: 'preview',
+                });
+              }
+            }
+          }
+        }
+      } catch {
+        // Ignore
+      }
     }
 
     if (combined.length === 0) {
@@ -330,7 +372,7 @@ export const SoundsView: React.FC = () => {
           Ambient & Music Sanctuary
         </h1>
         <p className="text-sm text-[#526066] dark:text-[#94A3B8] mt-1">
-          Layer soft synthesized nature sounds or search full-length indie & lofi tracks without video distractions.
+          Layer soft synthesized nature sounds or listen to full-length songs without video distractions.
         </p>
       </header>
 
@@ -348,7 +390,7 @@ export const SoundsView: React.FC = () => {
               step={0.05}
               value={ambientVolume}
               onChange={(e) => setAmbientVolume(Number(e.target.value))}
-              className="w-28 accent-[#0F766E] dark:accent-[#2DD4BF] cursor-pointer"
+              className="w-28 accent-[#FF5B00] cursor-pointer"
               aria-label="Ambient volume"
             />
           </div>
@@ -365,7 +407,7 @@ export const SoundsView: React.FC = () => {
                 onClick={() => startAmbient(item.ambientKey)}
                 className={`harbor-surface rounded-2xl p-5 text-left transition-all cursor-pointer border ${
                   isActive
-                    ? 'border-[#0F766E] dark:border-[#2DD4BF] ring-2 ring-[#0F766E]/20 dark:ring-[#2DD4BF]/25'
+                    ? 'border-[#0F766E] ring-2 ring-[#FF5B00]/20'
                     : 'border-transparent hover:border-black/10 dark:hover:border-white/15'
                 }`}
               >
@@ -378,7 +420,7 @@ export const SoundsView: React.FC = () => {
                   <span
                     className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
                       isActive
-                        ? 'bg-[#0F766E] text-white dark:bg-[#2DD4BF] dark:text-[#061217]'
+                        ? 'bg-[#0F766E] text-white'
                         : 'harbor-surface-subtle text-[#475569] dark:text-[#94A3B8]'
                     }`}
                   >
@@ -403,7 +445,7 @@ export const SoundsView: React.FC = () => {
             Focus & Chill Music
           </h2>
           <p className="text-xs text-[#526066] dark:text-[#94A3B8] mt-0.5">
-            Full-length indie/lofi streams + 30s commercial song previews.
+            Search any Hindi, Punjabi, English, or Lofi song — full-length audio playback.
           </p>
         </div>
 
@@ -414,14 +456,14 @@ export const SoundsView: React.FC = () => {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search lofi, piano, Arijit Singh, ambient..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl harbor-surface-subtle text-sm text-[#182226] dark:text-[#ECF2F7] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/40 dark:focus:ring-[#2DD4BF]/40"
+              placeholder="Search lofi, Karan Aujla, Arijit Singh, ambient..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl harbor-surface-subtle text-sm text-[#182226] dark:text-[#ECF2F7] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#FF5B00]/40"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#0F766E] text-white dark:bg-[#2DD4BF] dark:text-[#061217] hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#0F766E] text-white hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}
           </button>
@@ -436,7 +478,7 @@ export const SoundsView: React.FC = () => {
                 setQuery(tag);
                 searchMusic(tag);
               }}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium harbor-surface-subtle text-[#334155] dark:text-[#CBD5E1] hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium harbor-surface-subtle text-[#334155] dark:text-[#CBD5E1] hover:text-[#FF5B00] transition-colors cursor-pointer"
             >
               {tag}
             </button>
@@ -456,7 +498,7 @@ export const SoundsView: React.FC = () => {
                 key={track.trackKey}
                 className={`flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all ${
                   isCurrent
-                    ? 'border-[#0F766E] bg-[#0F766E]/8 dark:border-[#2DD4BF] dark:bg-[#2DD4BF]/10'
+                    ? 'border-[#0F766E] bg-[#FF5B00]/8'
                     : 'border-black/8 dark:border-white/10 harbor-surface-subtle'
                 }`}
               >
@@ -468,8 +510,8 @@ export const SoundsView: React.FC = () => {
                       className="w-11 h-11 rounded-xl object-cover shrink-0"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-xl bg-[#0F766E]/15 dark:bg-[#2DD4BF]/15 flex items-center justify-center shrink-0">
-                      <Music className="w-5 h-5 text-[#0F766E] dark:text-[#2DD4BF]" />
+                    <div className="w-11 h-11 rounded-xl bg-[#FF5B00]/15 flex items-center justify-center shrink-0">
+                      <Music className="w-5 h-5 text-[#FF5B00]" />
                     </div>
                   )}
                   <div className="min-w-0">
@@ -479,7 +521,7 @@ export const SoundsView: React.FC = () => {
                     <div className="text-xs text-[#526066] dark:text-[#94A3B8] truncate">
                       {track.artist} · {formatDuration(track.durationSec)}{' '}
                       <span className="opacity-75">
-                        ({track.source === 'audius' ? 'Full' : 'Preview'})
+                        ({track.source === 'full' ? 'Full Song' : 'Preview'})
                       </span>
                     </div>
                   </div>
@@ -488,7 +530,7 @@ export const SoundsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => togglePlayTrack(track)}
-                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-[#0F766E] text-white dark:bg-[#2DD4BF] dark:text-[#061217] hover:opacity-90 transition-opacity cursor-pointer"
+                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-[#0F766E] text-white hover:opacity-90 transition-opacity cursor-pointer"
                   aria-label={playingThis ? 'Pause track' : 'Play track'}
                 >
                   {playingThis ? (
