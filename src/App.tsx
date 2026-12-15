@@ -78,6 +78,8 @@ export default function App() {
     );
   }
 
+  const isSoundsVisible = !showHome && activeTab === 'sounds';
+
   return (
     <div className="min-h-screen harbor-canvas text-[#182226] dark:text-[#ECF2F7] flex flex-col lg:flex-row">
       <DesktopSidebar
@@ -112,6 +114,17 @@ export default function App() {
             </div>
           )}
 
+          {/* Keep SoundsView mounted in background so music keeps playing across tabs */}
+          <div
+            className={
+              isSoundsVisible
+                ? 'block'
+                : 'h-0 overflow-hidden opacity-0 pointer-events-none'
+            }
+          >
+            <SoundsView />
+          </div>
+
           {showHome ? (
             <HomeView account={account} onNavigate={handleSelectTab} />
           ) : (
@@ -128,7 +141,6 @@ export default function App() {
               {activeTab === 'mood' && <MoodView account={account} />}
               {activeTab === 'focus' && <FocusView account={account} />}
               {activeTab === 'journal' && <JournalView account={account} />}
-              {activeTab === 'sounds' && <SoundsView />}
               {activeTab === 'resources' && (
                 <ResourcesView onOpenMentor={() => handleSelectTab('mentor')} />
               )}
