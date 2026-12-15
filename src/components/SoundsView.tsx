@@ -21,14 +21,40 @@ interface AmbientTrack {
   accent: string;
 }
 
-interface MusicTrack {
-  trackKey: string;
+interface AudioTrack {
+  videoKey: string;
   title: string;
   artist: string;
+  duration: string;
   artworkUrl: string;
-  streamUrl: string;
-  durationSec: number;
-  source: 'full' | 'preview';
+}
+
+interface YTPlayerInstance {
+  loadVideoById: (videoKey: string) => void;
+  playVideo: () => void;
+  pauseVideo: () => void;
+  destroy: () => void;
+}
+
+declare global {
+  interface Window {
+    YT?: {
+      Player: new (
+        elementId: string,
+        options: {
+          height: string;
+          width: string;
+          videoId?: string;
+          playerVars?: Record<string, number | string>;
+          events?: {
+            onReady?: () => void;
+            onStateChange?: (event: { data: number }) => void;
+          };
+        }
+      ) => YTPlayerInstance;
+    };
+    onYouTubeIframeAPIReady?: () => void;
+  }
 }
 
 const AMBIENT_TRACKS: AmbientTrack[] = [
@@ -56,27 +82,13 @@ const AMBIENT_TRACKS: AmbientTrack[] = [
 ];
 
 const QUICK_QUERIES = [
-  'Lofi Chill',
-  'Arijit Singh',
+  'Lofi Chill Beats',
+  'Arijit Singh Songs',
   'Karan Aujla',
   'Diljit Dosanjh',
-  'Ambient Piano',
+  'Ambient Study Piano',
   'Hindi Acoustic',
 ];
-
-function decodeHtml(text: string): string {
-  return text
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&amp;/g, '&');
-}
-
-function formatDuration(sec: number): string {
-  if (!sec || !Number.isFinite(sec)) return '0:30';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
 
 export const SoundsView: React.FC = () => {
   const [activeAmbient, setActiveAmbient] = useState<AmbientId | null>(null);
@@ -85,13 +97,63 @@ export const SoundsView: React.FC = () => {
   const gainNodeRef = useRef<GainNode | null>(null);
   const activeNodesRef = useRef<AudioNode[]>([]);
 
-  const [query, setQuery] = useState('Lofi Chill');
-  const [tracks, setTracks] = useState<MusicTrack[]>([]);
+  const [query, setQuery] = useState('Lofi Chill Beats');
+  const [tracks, setTracks] = useState<AudioTrack[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [currentTrackKey, setCurrentTrackKey] = useState<string | null>(null);
-  const [isPlayingMusic, setIsPlayingMusic] = useState(false);
-  const musicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playerReady, setPlayerReady] = useState(false);
+
+  const ytPlayerRef = useRef<YTPlayerInstance | null>(null);
+
+  // Load hidden YouTube Audio-Only Player
+  useEffect(() => {
+    const initPlayer = () => {
+      if (!window.YT?.Player || ytPlayerRef.current) return;
+      ytPlayerRef.current = new window.YT.Player('harbor-yt-audio-box', {
+        height: '1',
+        width: '1',
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          playsinline: 1,
+        },
+        events: {
+          onReady: () => setPlayerReady(true),
+          onStateChange: (ev) => {
+            // 1 = playing, 2 = paused, 0 = ended
+            const stateCode = ev?.['data'];
+            if (stateCode === 1) setIsPlaying(true);
+            if (stateCode === 2 || stateCode === 0) setIsPlaying(false);
+          },
+        },
+      });
+    };
+
+    if (window.YT?.Player) {
+      initPlayer();
+    } else {
+      window.onYouTubeIframeAPIReady = initPlayer;
+      if (!document.getElementById('yt-iframe-api-script')) {
+        const tag = document.createElement('script');
+        tag.id = 'yt-iframe-api-script';
+        tag.src = 'https://www.youtube.com/iframe_api';
+        document.body.appendChild(tag);
+      }
+    }
+
+    return () => {
+      if (ytPlayerRef.current) {
+        try {
+          ytPlayerRef.current.destroy();
+        } catch {
+          // Ignore
+        }
+        ytPlayerRef.current = null;
+      }
+    };
+  }, []);
 
   const stopAmbient = () => {
     activeNodesRef.current.forEach((node) => {
@@ -194,10 +256,6 @@ export const SoundsView: React.FC = () => {
   useEffect(() => {
     return () => {
       stopAmbient();
-      if (musicAudioRef.current) {
-        musicAudioRef.current.pause();
-        musicAudioRef.current = null;
-      }
     };
   }, []);
 
@@ -207,154 +265,44 @@ export const SoundsView: React.FC = () => {
     setLoading(true);
     setSearchError(null);
 
-    const fetchSaavn = async (): Promise<MusicTrack[]> => {
-      const out: MusicTrack[] = [];
-      const res = await fetch(
-        `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(clean)}&page=0&limit=25`
-      );
-      if (!res.ok) return out;
+    try {
+      const res = await fetch(`/api/music?q=${encodeURIComponent(clean)}`);
+      if (!res.ok) throw new Error('Search failed');
       const json = await res.json();
-      const results = json?.['data']?.['results'];
-      if (!Array.isArray(results)) return out;
-      for (const song of results) {
-        const songId = song?.['id'];
-        const songName = song?.['name'];
-        const downloads = song?.['downloadUrl'];
-        const bestDownload =
-          Array.isArray(downloads) && downloads.length > 0
-            ? downloads[downloads.length - 1]?.['url']
-            : '';
-        const images = song?.['image'];
-        const bestImg =
-          Array.isArray(images) && images.length > 0
-            ? images[images.length - 1]?.['url']
-            : '';
-        const primaryArtists = song?.['artists']?.['primary'];
-        const artistNames = Array.isArray(primaryArtists)
-          ? Array.from(primaryArtists, (a: { name?: string }) => a?.['name'] || '')
-              .filter(Boolean)
-              .join(', ')
-          : 'Artist';
-
-        if (songId && songName && bestDownload) {
-          out.push({
-            trackKey: `saavn-${String(songId)}`,
-            title: decodeHtml(String(songName)),
-            artist: decodeHtml(artistNames || 'Artist'),
-            artworkUrl: String(bestImg || ''),
-            streamUrl: String(bestDownload),
-            durationSec: Number(song?.['duration']) || 180,
-            source: 'full',
-          });
-        }
+      const found: AudioTrack[] = Array.isArray(json?.['tracks']) ? json['tracks'] : [];
+      if (found.length === 0) {
+        setSearchError('No songs found. Try another keyword.');
       }
-      return out;
-    };
-
-    const fetchAudius = async (): Promise<MusicTrack[]> => {
-      const out: MusicTrack[] = [];
-      const res = await fetch(
-        `https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(clean)}&app_name=HarborApp`
-      );
-      if (!res.ok) return out;
-      const json = await res.json();
-      const items = json?.['data'];
-      if (!Array.isArray(items)) return out;
-      for (const item of items.slice(0, 10)) {
-        const itemId = item?.['id'];
-        const itemTitle = item?.['title'];
-        if (itemId && itemTitle) {
-          out.push({
-            trackKey: `audius-${String(itemId)}`,
-            title: String(itemTitle),
-            artist: item?.['user']?.['name'] || 'Independent Artist',
-            artworkUrl:
-              item?.['artwork']?.['150x150'] ||
-              item?.['artwork']?.['480x480'] ||
-              '',
-            streamUrl: `https://api.audius.co/v1/tracks/${String(itemId)}/stream?app_name=HarborApp`,
-            durationSec: Number(item?.['duration']) || 180,
-            source: 'full',
-          });
-        }
-      }
-      return out;
-    };
-
-    const fetchItunes = async (): Promise<MusicTrack[]> => {
-      const out: MusicTrack[] = [];
-      const itunesBase = 'https://' + 'itunes.apple.com/search';
-      const res = await fetch(
-        `${itunesBase}?term=${encodeURIComponent(clean)}&country=IN&media=music&limit=25`
-      );
-      if (!res.ok) return out;
-      const json = await res.json();
-      const results = json?.['results'];
-      if (!Array.isArray(results)) return out;
-      for (const item of results) {
-        const tId = item?.['trackId'];
-        const tName = item?.['trackName'];
-        const pUrl = item?.['previewUrl'];
-        if (tId && tName && pUrl) {
-          out.push({
-            trackKey: `itunes-${String(tId)}`,
-            title: String(tName),
-            artist: item?.['artistName'] || 'Artist',
-            artworkUrl: item?.['artworkUrl100'] || '',
-            streamUrl: String(pUrl),
-            durationSec: 30,
-            source: 'preview',
-          });
-        }
-      }
-      return out;
-    };
-
-    const [saavnRes, audiusRes, itunesRes] = await Promise.allSettled([
-      fetchSaavn(),
-      fetchAudius(),
-      fetchItunes(),
-    ]);
-
-    const saavnTracks = saavnRes.status === 'fulfilled' ? saavnRes.value : [];
-    const audiusTracks = audiusRes.status === 'fulfilled' ? audiusRes.value : [];
-    const itunesTracks = itunesRes.status === 'fulfilled' ? itunesRes.value : [];
-
-    const combined = [...saavnTracks, ...audiusTracks, ...itunesTracks];
-
-    if (combined.length === 0) {
-      setSearchError('No playable tracks found. Try another keyword.');
+      setTracks(found);
+    } catch {
+      setSearchError('Could not load songs right now. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    setTracks(combined);
-    setLoading(false);
   };
 
   useEffect(() => {
-    searchMusic('Lofi Chill');
+    searchMusic('Lofi Chill Beats');
   }, []);
 
-  const togglePlayTrack = (track: MusicTrack) => {
-    if (currentTrackKey === track.trackKey && musicAudioRef.current) {
-      if (isPlayingMusic) {
-        musicAudioRef.current.pause();
-        setIsPlayingMusic(false);
+  const togglePlayTrack = (track: AudioTrack) => {
+    if (!ytPlayerRef.current || !playerReady) return;
+
+    if (currentTrack?.videoKey === track.videoKey) {
+      if (isPlaying) {
+        ytPlayerRef.current.pauseVideo();
+        setIsPlaying(false);
       } else {
-        musicAudioRef.current['play']().catch(() => {});
-        setIsPlayingMusic(true);
+        ytPlayerRef.current.playVideo();
+        setIsPlaying(true);
       }
       return;
     }
 
-    if (musicAudioRef.current) {
-      musicAudioRef.current.pause();
-    }
-    const audio = new Audio(track.streamUrl);
-    audio.onended = () => setIsPlayingMusic(false);
-    audio.onerror = () => setIsPlayingMusic(false);
-    musicAudioRef.current = audio;
-    setCurrentTrackKey(track.trackKey);
-    audio['play']().catch(() => {});
-    setIsPlayingMusic(true);
+    setCurrentTrack(track);
+    ytPlayerRef.current.loadVideoById(track.videoKey);
+    ytPlayerRef.current.playVideo();
+    setIsPlaying(true);
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -364,12 +312,17 @@ export const SoundsView: React.FC = () => {
 
   return (
     <div className="max-w-5xl mx-auto w-full space-y-8">
+      {/* Hidden 1px YouTube Audio-Only Engine */}
+      <div className="fixed bottom-0 right-0 w-px h-px opacity-0 pointer-events-none overflow-hidden">
+        <div id="harbor-yt-audio-box" />
+      </div>
+
       <header className="pb-5 border-b border-black/8 dark:border-white/10">
         <h1 className="font-display text-3xl sm:text-4xl text-[#182226] dark:text-[#ECF2F7]">
           Ambient & Music Sanctuary
         </h1>
         <p className="text-sm text-[#526066] dark:text-[#94A3B8] mt-1">
-          Layer soft synthesized nature sounds or listen to full-length songs without video distractions.
+          Audio-only full songs & calm soundscapes with zero video distractions.
         </p>
       </header>
 
@@ -439,10 +392,10 @@ export const SoundsView: React.FC = () => {
       <section className="harbor-surface rounded-3xl p-6 space-y-5">
         <div>
           <h2 className="font-display text-2xl text-[#182226] dark:text-[#ECF2F7]">
-            Focus & Chill Music
+            Full-Length Audio Music
           </h2>
           <p className="text-xs text-[#526066] dark:text-[#94A3B8] mt-0.5">
-            Full-length Hindi, Punjabi, English & Lofi songs first, plus preview fallback.
+            Search any Hindi, Punjabi, English, or Lofi song — plays full length in audio-only mode.
           </p>
         </div>
 
@@ -453,7 +406,7 @@ export const SoundsView: React.FC = () => {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search lofi, Karan Aujla, Arijit Singh, ambient..."
+              placeholder="Search Karan Aujla, Arijit Singh, Lofi, English..."
               className="w-full pl-10 pr-4 py-2.5 rounded-xl harbor-surface-subtle text-sm text-[#182226] dark:text-[#ECF2F7] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#FF5B00]/40"
             />
           </div>
@@ -482,17 +435,51 @@ export const SoundsView: React.FC = () => {
           ))}
         </div>
 
+        {currentTrack && (
+          <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FF5B00]/10 border border-[#FF5B00]/30">
+            <div className="flex items-center gap-3 min-w-0">
+              {currentTrack.artworkUrl ? (
+                <img
+                  src={currentTrack.artworkUrl}
+                  alt={currentTrack.title}
+                  className="w-11 h-11 rounded-xl object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-11 h-11 rounded-xl bg-[#FF5B00]/20 flex items-center justify-center shrink-0">
+                  <Music className="w-5 h-5 text-[#FF5B00]" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#FF5B00]">
+                  {isPlaying ? 'Now Playing (Audio Only)' : 'Paused'}
+                </div>
+                <div className="text-sm font-semibold text-[#182226] dark:text-[#ECF2F7] truncate">
+                  {currentTrack.title}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => togglePlayTrack(currentTrack)}
+              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-[#0F766E] text-white cursor-pointer"
+              aria-label={isPlaying ? 'Pause' : 'Play'}
+            >
+              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+            </button>
+          </div>
+        )}
+
         {searchError && (
           <div className="text-xs text-rose-600 dark:text-rose-400">{searchError}</div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {Array.from(tracks, (track) => {
-            const isCurrent = currentTrackKey === track.trackKey;
-            const playingThis = isCurrent && isPlayingMusic;
+            const isCurrent = currentTrack?.videoKey === track.videoKey;
+            const playingThis = isCurrent && isPlaying;
             return (
               <div
-                key={track.trackKey}
+                key={track.videoKey}
                 className={`flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all ${
                   isCurrent
                     ? 'border-[#0F766E] bg-[#FF5B00]/8'
@@ -516,15 +503,9 @@ export const SoundsView: React.FC = () => {
                       {track.title}
                     </div>
                     <div className="text-xs text-[#526066] dark:text-[#94A3B8] truncate">
-                      {track.artist} · {formatDuration(track.durationSec)}{' '}
-                      <span
-                        className={
-                          track.source === 'full'
-                            ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
-                            : 'opacity-75'
-                        }
-                      >
-                        ({track.source === 'full' ? 'Full Song' : 'Preview'})
+                      {track.artist} · {track.duration} ·{' '}
+                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                        Full Audio
                       </span>
                     </div>
                   </div>
