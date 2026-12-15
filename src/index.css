@@ -32,45 +32,46 @@
   }
 }
 
-/* Midnight Aurora atmospheric backdrop */
+/* Vibrant Sunrise & Aurora atmospheric backdrop */
 .harbor-canvas {
-  background-color: #FAF7F2;
+  background-color: #FDFBF7;
   background-image:
-    radial-gradient(ellipse 75% 55% at 15% -10%, rgba(15, 118, 110, 0.06), transparent 65%),
-    radial-gradient(ellipse 65% 45% at 90% 10%, rgba(217, 119, 6, 0.05), transparent 60%);
+    radial-gradient(ellipse 75% 55% at 10% -5%, rgba(20, 184, 166, 0.14), transparent 62%),
+    radial-gradient(ellipse 65% 50% at 92% 8%, rgba(249, 115, 22, 0.12), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 50% 102%, rgba(139, 92, 246, 0.10), transparent 60%);
 }
 
 .dark .harbor-canvas {
   background-color: #0B0F17;
   background-image:
-    radial-gradient(ellipse 80% 55% at 18% -10%, rgba(45, 212, 191, 0.11), transparent 65%),
-    radial-gradient(ellipse 60% 45% at 88% 8%, rgba(245, 158, 11, 0.08), transparent 62%),
-    radial-gradient(ellipse 50% 40% at 50% 105%, rgba(45, 212, 191, 0.05), transparent 60%);
+    radial-gradient(ellipse 80% 55% at 15% -10%, rgba(45, 212, 191, 0.18), transparent 65%),
+    radial-gradient(ellipse 65% 48% at 88% 8%, rgba(245, 158, 11, 0.15), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 50% 105%, rgba(168, 85, 247, 0.13), transparent 60%);
 }
 
-/* Frosted glass in Midnight Aurora, crisp Warm Paper surface in Light Mode */
+/* Frosted glass in Dark Mode, crisp elevated surface in Light Mode */
 .harbor-surface {
-  background-color: #FFFFFF;
-  border: 1px solid rgba(24, 34, 38, 0.09);
-  box-shadow: 0 1px 2px rgba(24, 34, 38, 0.04);
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 118, 110, 0.12);
+  box-shadow: 0 4px 16px -6px rgba(15, 118, 110, 0.08);
 }
 
 .dark .harbor-surface {
-  background-color: rgba(17, 24, 39, 0.64);
+  background-color: rgba(17, 24, 39, 0.72);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
 }
 
 .harbor-surface-subtle {
-  background-color: #F4EFE6;
-  border: 1px solid rgba(24, 34, 38, 0.07);
+  background-color: #F2F7F6;
+  border: 1px solid rgba(15, 118, 110, 0.10);
 }
 
 .dark .harbor-surface-subtle {
-  background-color: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .harbor-input {
@@ -87,12 +88,12 @@
 .harbor-input:focus {
   outline: none;
   border-color: #0F766E;
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
 }
 
 .dark .harbor-input {
-  background-color: rgba(11, 15, 23, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(11, 15, 23, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: #ECF2F7;
 }
 
@@ -102,10 +103,9 @@
 
 .dark .harbor-input:focus {
   border-color: #2DD4BF;
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.16);
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18);
 }
 
-/* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
