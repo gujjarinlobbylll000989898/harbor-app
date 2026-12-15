@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -10,8 +10,9 @@
   }
 
   .font-display {
-    font-family: 'Instrument Serif', Georgia, serif;
-    letter-spacing: -0.015em;
+    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 
   .font-mono {
@@ -19,18 +20,28 @@
   }
 }
 
-/* Klook-Inspired Bright Clean Canvas + Subtle Warm Pop */
+/* Sidebar "Harbor" Brand Name: Larger, Extra-Bold & Colorful Gradient */
+aside .font-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 2.35rem !important;
+  font-weight: 800 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.03em !important;
+  background: linear-gradient(135deg, #ff5b00 0%, #f59e0b 55%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Klook-Inspired Crisp Bright Canvas */
 .harbor-canvas {
   background-color: #f8fafc;
   background-image:
-    radial-gradient(at 8% 6%, rgba(255, 91, 0, 0.10) 0px, transparent 42%),
-    radial-gradient(at 92% 8%, rgba(124, 58, 237, 0.10) 0px, transparent 42%),
-    radial-gradient(at 88% 90%, rgba(16, 185, 129, 0.09) 0px, transparent 45%),
-    radial-gradient(at 12% 88%, rgba(59, 130, 246, 0.09) 0px, transparent 45%);
+    radial-gradient(at 8% 6%, rgba(255, 91, 0, 0.08) 0px, transparent 40%),
+    radial-gradient(at 92% 8%, rgba(124, 58, 237, 0.08) 0px, transparent 40%),
+    radial-gradient(at 88% 90%, rgba(16, 185, 129, 0.07) 0px, transparent 42%);
   background-attachment: fixed;
 }
 
-/* Vibrant Dark Mode */
 .dark .harbor-canvas {
   background-color: #090d1a;
   background-image:
@@ -41,7 +52,7 @@
   background-attachment: fixed;
 }
 
-/* Crisp Klook-style elevated white cards */
+/* Crisp White Cards */
 .harbor-surface {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -68,7 +79,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Override muted dark-teal buttons into vibrant Klook Coral-Orange */
+/* Turn all muted dark-teal buttons & badges into Klook Coral-Orange */
 .bg-\[\#0F766E\] {
   background: linear-gradient(135deg, #ff5b00 0%, #ff7a2f 100%) !important;
   border-color: #ff5b00 !important;
