@@ -27,6 +27,7 @@ interface ServiceCard {
   cta: string;
   bannerGradient: string;
   badgeBg: string;
+  imageUrl: string;
   icon: React.FC<{ className?: string }>;
 }
 
@@ -38,8 +39,10 @@ const SERVICES: ServiceCard[] = [
     description:
       'Apne mann ki baat freely share karo. Tumhara real name aur contact 100% hidden rehta hai.',
     cta: 'Start Chatting',
-    bannerGradient: 'from-[#FF5B00] via-[#FF7A2F] to-[#FB923C]',
+    bannerGradient: 'from-[#FF5B00]/55 via-[#FF7A2F]/35 to-black/45',
     badgeBg: 'bg-[#FFF0E8] text-[#FF5B00]',
+    imageUrl:
+      'https://images.unsplash.com/photo-1618221118493-9cfa1a1c00da?auto=format&fit=crop&w=800&q=80',
     icon: MessageCircleHeart,
   },
   {
@@ -49,8 +52,10 @@ const SERVICES: ServiceCard[] = [
     description:
       'Roz apna mood 1-tap mein track karo aur 7-day emotional patterns dekho.',
     cta: 'Log Mood',
-    bannerGradient: 'from-[#7C3AED] via-[#9333EA] to-[#C084FC]',
+    bannerGradient: 'from-[#7C3AED]/55 via-[#9333EA]/35 to-black/45',
     badgeBg: 'bg-[#F3E8FF] text-[#7C3AED]',
+    imageUrl:
+      'https://images.unsplash.com/photo-1446031951969-354c9c482c64?auto=format&fit=crop&w=800&q=80',
     icon: SmilePlus,
   },
   {
@@ -60,8 +65,10 @@ const SERVICES: ServiceCard[] = [
     description:
       'Exam ya overthinking ke time 1 minute mein heart rate aur stress normal karo.',
     cta: 'Breathe Now',
-    bannerGradient: 'from-[#F59E0B] via-[#FBBF24] to-[#FDE047]',
+    bannerGradient: 'from-[#0284C7]/50 via-[#38BDF8]/30 to-black/45',
     badgeBg: 'bg-[#FEF3C7] text-[#B45309]',
+    imageUrl:
+      'https://images.unsplash.com/photo-1534171472159-edb6d1e0b63c?auto=format&fit=crop&w=800&q=80',
     icon: Wind,
   },
   {
@@ -71,8 +78,10 @@ const SERVICES: ServiceCard[] = [
     description:
       'Rain, ocean waves aur full-length Hindi, Punjabi, English & Lofi audio bina video distraction ke.',
     cta: 'Listen Now',
-    bannerGradient: 'from-[#059669] via-[#10B981] to-[#34D399]',
+    bannerGradient: 'from-[#059669]/55 via-[#10B981]/35 to-black/45',
     badgeBg: 'bg-[#D1FAE5] text-[#059669]',
+    imageUrl:
+      'https://images.unsplash.com/photo-1496979551903-46e46589a88b?auto=format&fit=crop&w=800&q=80',
     icon: Headphones,
   },
   {
@@ -82,8 +91,10 @@ const SERVICES: ServiceCard[] = [
     description:
       'Chhote focused study sessions lagao aur guilt-free breaks ke saath padhai karo.',
     cta: 'Start Timer',
-    bannerGradient: 'from-[#2563EB] via-[#3B82F6] to-[#38BDF8]',
+    bannerGradient: 'from-[#2563EB]/55 via-[#3B82F6]/35 to-black/45',
     badgeBg: 'bg-[#DBEAFE] text-[#2563EB]',
+    imageUrl:
+      'https://images.unsplash.com/photo-1504276288612-c18c8df55e05?auto=format&fit=crop&w=800&q=80',
     icon: Timer,
   },
   {
@@ -93,8 +104,10 @@ const SERVICES: ServiceCard[] = [
     description:
       'Jo kisi se nahi keh sakte woh yahan likho—sirf tumhare device par save hota hai.',
     cta: 'Open Journal',
-    bannerGradient: 'from-[#E11D48] via-[#F43F5E] to-[#FB7185]',
+    bannerGradient: 'from-[#E11D48]/50 via-[#F43F5E]/30 to-black/45',
     badgeBg: 'bg-[#FFE4E6] text-[#E11D48]',
+    imageUrl:
+      'https://images.unsplash.com/photo-1717398804885-a6c22b3e5c2f?auto=format&fit=crop&w=800&q=80',
     icon: BookHeart,
   },
   {
@@ -104,8 +117,10 @@ const SERVICES: ServiceCard[] = [
     description:
       'Govt. of India ki free, confidential mental health helplines aur quick grounding guides.',
     cta: 'View Helplines',
-    bannerGradient: 'from-[#0D9488] via-[#14B8A6] to-[#2DD4BF]',
+    bannerGradient: 'from-[#0D9488]/55 via-[#14B8A6]/35 to-black/45',
     badgeBg: 'bg-[#CCFBF1] text-[#0F766E]',
+    imageUrl:
+      'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=800&q=80',
     icon: Compass,
   },
   {
@@ -115,8 +130,10 @@ const SERVICES: ServiceCard[] = [
     description:
       'Jab AI se aage kisi counsellor ya trusted mentor se baat karni ho, yahan se connect karo.',
     cta: 'Connect Mentor',
-    bannerGradient: 'from-[#4F46E5] via-[#6366F1] to-[#818CF8]',
+    bannerGradient: 'from-[#4F46E5]/55 via-[#6366F1]/35 to-black/45',
     badgeBg: 'bg-[#E0E7FF] text-[#4F46E5]',
+    imageUrl:
+      'https://images.unsplash.com/photo-1468218457742-ee484fe2fe4c?auto=format&fit=crop&w=800&q=80',
     icon: HeartHandshake,
   },
 ];
@@ -166,7 +183,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ account, onNavigate }) => {
         </div>
       </section>
 
-      {/* Services Visual Grid */}
+      {/* Services Visual Grid with Aesthetic Photos */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl sm:text-2xl font-bold text-[#182226] dark:text-[#ECF2F7]">
@@ -187,14 +204,24 @@ export const HomeView: React.FC<HomeViewProps> = ({ account, onNavigate }) => {
                 onClick={() => onNavigate(service.tabKey)}
                 className="group harbor-surface rounded-2xl overflow-hidden text-left hover:-translate-y-1 hover:shadow-xl transition-all flex flex-col cursor-pointer"
               >
-                {/* Illustrated Visual Card Header */}
-                <div
-                  className={`relative h-28 bg-gradient-to-br ${service.bannerGradient} p-4 flex items-center justify-center overflow-hidden`}
-                >
-                  <div className="absolute -right-4 -top-4 w-20 h-20 rounded-full bg-white/15" />
-                  <div className="absolute -left-5 -bottom-5 w-24 h-24 rounded-full bg-black/10" />
-                  <div className="w-14 h-14 rounded-2xl bg-white/25 backdrop-blur-md border border-white/40 flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform">
-                    <Icon className="w-7 h-7" />
+                {/* Aesthetic Photo Header */}
+                <div className="relative h-32 w-full overflow-hidden bg-slate-900">
+                  <img
+                    src={service.imageUrl}
+                    alt={service.title}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div
+                    className={`absolute inset-0 bg-gradient-to-br ${service.bannerGradient}`}
+                  />
+                  <div className="relative z-10 h-full p-3.5 flex items-end justify-between">
+                    <div className="w-10 h-10 rounded-xl bg-white/25 backdrop-blur-md border border-white/40 flex items-center justify-center text-white shadow-sm">
+                      <Icon className="w-5 h-5" />
+                    </div>
                   </div>
                 </div>
 
