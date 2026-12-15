@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -19,59 +19,68 @@
   }
 }
 
-/* Vibrant Light Mode: Sunrise Coral, Ocean Aqua & Soft Lavender */
+/* Klook-Inspired Bright Clean Canvas + Subtle Warm Pop */
 .harbor-canvas {
-  background-color: #fff6f0;
+  background-color: #f8fafc;
   background-image:
-    radial-gradient(at 10% 10%, rgba(255, 138, 101, 0.34) 0px, transparent 52%),
-    radial-gradient(at 88% 12%, rgba(45, 212, 191, 0.34) 0px, transparent 50%),
-    radial-gradient(at 85% 88%, rgba(167, 139, 250, 0.32) 0px, transparent 52%),
-    radial-gradient(at 15% 85%, rgba(251, 191, 36, 0.24) 0px, transparent 48%),
-    linear-gradient(135deg, #fff4ec 0%, #f0fdfa 52%, #f5f3ff 100%);
+    radial-gradient(at 8% 6%, rgba(255, 91, 0, 0.10) 0px, transparent 42%),
+    radial-gradient(at 92% 8%, rgba(124, 58, 237, 0.10) 0px, transparent 42%),
+    radial-gradient(at 88% 90%, rgba(16, 185, 129, 0.09) 0px, transparent 45%),
+    radial-gradient(at 12% 88%, rgba(59, 130, 246, 0.09) 0px, transparent 45%);
   background-attachment: fixed;
 }
 
-/* Vibrant Dark Mode: Midnight Aurora (Teal, Violet & Warm Coral) */
+/* Vibrant Dark Mode */
 .dark .harbor-canvas {
-  background-color: #070b18;
+  background-color: #090d1a;
   background-image:
-    radial-gradient(at 12% 14%, rgba(20, 184, 166, 0.28) 0px, transparent 52%),
-    radial-gradient(at 88% 16%, rgba(139, 92, 246, 0.30) 0px, transparent 50%),
-    radial-gradient(at 82% 85%, rgba(244, 114, 182, 0.22) 0px, transparent 52%),
-    radial-gradient(at 18% 82%, rgba(56, 189, 248, 0.22) 0px, transparent 48%),
-    linear-gradient(145deg, #070b18 0%, #0d162c 55%, #15102b 100%);
+    radial-gradient(at 10% 10%, rgba(255, 91, 0, 0.18) 0px, transparent 48%),
+    radial-gradient(at 90% 14%, rgba(139, 92, 246, 0.24) 0px, transparent 48%),
+    radial-gradient(at 82% 86%, rgba(16, 185, 129, 0.18) 0px, transparent 50%),
+    linear-gradient(145deg, #090d1a 0%, #0f172a 100%);
   background-attachment: fixed;
 }
 
-/* Glassmorphic colorful cards */
+/* Crisp Klook-style elevated white cards */
 .harbor-surface {
-  background: rgba(255, 255, 255, 0.80);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   box-shadow:
-    0 12px 32px -12px rgba(15, 118, 110, 0.14),
-    0 4px 12px -4px rgba(139, 92, 246, 0.08);
+    0 8px 24px -10px rgba(15, 23, 42, 0.08),
+    0 2px 6px -2px rgba(15, 23, 42, 0.04);
 }
 
 .dark .harbor-surface {
-  background: rgba(15, 23, 42, 0.72);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow:
-    0 14px 36px -12px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: rgba(17, 24, 39, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
 }
 
 .harbor-surface-subtle {
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
 }
 
 .dark .harbor-surface-subtle {
-  background: rgba(30, 41, 59, 0.58);
+  background: rgba(30, 41, 59, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Override muted dark-teal buttons into vibrant Klook Coral-Orange */
+.bg-\[\#0F766E\] {
+  background: linear-gradient(135deg, #ff5b00 0%, #ff7a2f 100%) !important;
+  border-color: #ff5b00 !important;
+  color: #ffffff !important;
+}
+
+.text-\[\#0F766E\] {
+  color: #ff5b00 !important;
+}
+
+.border-\[\#0F766E\] {
+  border-color: #ff5b00 !important;
 }
 
 /* Clean custom scrollbar */
@@ -85,10 +94,6 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(15, 118, 110, 0.28);
+  background: rgba(255, 91, 0, 0.35);
   border-radius: 9999px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(45, 212, 191, 0.28);
 }
