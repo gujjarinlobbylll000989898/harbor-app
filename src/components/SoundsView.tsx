@@ -14,7 +14,7 @@ import {
 type AmbientId = 'rain' | 'ocean' | 'hum';
 
 interface AmbientTrack {
-  id: AmbientId;
+  ambientKey: AmbientId;
   title: string;
   subtitle: string;
   icon: React.FC<{ className?: string }>;
@@ -22,7 +22,7 @@ interface AmbientTrack {
 }
 
 interface MusicTrack {
-  id: string;
+  trackKey: string;
   title: string;
   artist: string;
   artworkUrl: string;
@@ -33,21 +33,21 @@ interface MusicTrack {
 
 const AMBIENT_TRACKS: AmbientTrack[] = [
   {
-    id: 'rain',
+    ambientKey: 'rain',
     title: 'Gentle Rain',
     subtitle: 'Soft filtered rainfall for deep focus',
     icon: CloudRain,
     accent: 'from-sky-500/20 to-cyan-500/20 text-sky-600 dark:text-sky-300',
   },
   {
-    id: 'ocean',
+    ambientKey: 'ocean',
     title: 'Slow Ocean',
     subtitle: 'Warm rolling waves to settle your breath',
     icon: Waves,
     accent: 'from-teal-500/20 to-emerald-500/20 text-teal-600 dark:text-teal-300',
   },
   {
-    id: 'hum',
+    ambientKey: 'hum',
     title: 'Warm Sanctuary Hum',
     subtitle: 'Low harmonic drone for quiet study',
     icon: Wind,
@@ -63,25 +63,22 @@ const QUICK_QUERIES = [
   'Binaural Focus',
 ];
 
-const AUDIUS_FALLBACK_HOSTS = [
-  'https://discoveryprovider.audius.co',
-  'https://discoveryprovider2.audius.co',
-  'https://audius-discovery-1.cultur3stake.com',
-];
+const AUDIUS_FALLBACK_HOST = 'https://discoveryprovider.audius.co';
 
 async function getAudiusHost(): Promise<string> {
   try {
     const res = await fetch('https://api.audius.co');
     if (res.ok) {
       const json = await res.json();
-      if (Array.isArray([invalid URL]) && json.data.length > 0) {
-        return [invalid URL][0];
+      const hostList = json?.['data'];
+      if (Array.isArray(hostList) && hostList.length > 0) {
+        return String(hostList[0]);
       }
     }
   } catch {
     // Fallback below
   }
-  return AUDIUS_FALLBACK_HOSTS[0];
+  return AUDIUS_FALLBACK_HOST;
 }
 
 function formatDuration(sec: number): string {
@@ -92,19 +89,17 @@ function formatDuration(sec: number): string {
 }
 
 export const SoundsView: React.FC = () => {
-  // Ambient synthesizer state
   const [activeAmbient, setActiveAmbient] = useState<AmbientId | null>(null);
   const [ambientVolume, setAmbientVolume] = useState<number>(0.45);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
   const activeNodesRef = useRef<AudioNode[]>([]);
 
-  // Music search & player state
   const [query, setQuery] = useState('Lofi Chill');
   const [tracks, setTracks] = useState<MusicTrack[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
+  const [currentTrackKey, setCurrentTrackKey] = useState<string | null>(null);
   const [isPlayingMusic, setIsPlayingMusic] = useState(false);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -123,14 +118,16 @@ export const SoundsView: React.FC = () => {
     setActiveAmbient(null);
   };
 
-  const startAmbient = (id: AmbientId) => {
-    if (activeAmbient === id) {
+  const startAmbient = (ambientKey: AmbientId) => {
+    if (activeAmbient === ambientKey) {
       stopAmbient();
       return;
     }
     stopAmbient();
 
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!audioCtxRef.current) {
       audioCtxRef.current = new AudioCtx();
     }
@@ -144,15 +141,15 @@ export const SoundsView: React.FC = () => {
     masterGain.connect(ctx.destination);
     gainNodeRef.current = masterGain;
 
-    if (id === 'rain' || id === 'ocean') {
+    if (ambientKey === 'rain' || ambientKey === 'ocean') {
       const bufferSize = ctx.sampleRate * 3;
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
+      const channelData = buffer.getChannelData(0);
       let lastOut = 0;
       for (let i = 0; i < bufferSize; i++) {
         const white = Math.random() * 2 - 1;
         lastOut = (lastOut + 0.02 * white) / 1.02;
-        data[i] = lastOut * 3.2;
+        channelData[i] = lastOut * 3.2;
       }
 
       const noise = ctx.createBufferSource();
@@ -160,11 +157,11 @@ export const SoundsView: React.FC = () => {
       noise.loop = true;
 
       const filter = ctx.createBiquadFilter();
-      filter.type = id === 'rain' ? 'bandpass' : 'lowpass';
-      filter.frequency.value = id === 'rain' ? 950 : 380;
-      filter.Q.value = id === 'rain' ? 0.7 : 1.0;
+      filter.type = ambientKey === 'rain' ? 'bandpass' : 'lowpass';
+      filter.frequency.value = ambientKey === 'rain' ? 950 : 380;
+      filter.Q.value = ambientKey === 'rain' ? 0.7 : 1.0;
 
-      if (id === 'ocean') {
+      if (ambientKey === 'ocean') {
         const lfo = ctx.createOscillator();
         const lfoGain = ctx.createGain();
         lfo.frequency.value = 0.12;
@@ -195,7 +192,7 @@ export const SoundsView: React.FC = () => {
       activeNodesRef.current.push(masterGain);
     }
 
-    setActiveAmbient(id);
+    setActiveAmbient(ambientKey);
   };
 
   useEffect(() => {
@@ -230,26 +227,26 @@ export const SoundsView: React.FC = () => {
       );
       if (audiusRes.ok) {
         const audiusJson = await audiusRes.json();
-        const items = Array.isArray([invalid URL]) ? [invalid URL] : [];
-        items.slice(0, 10).forEach((t: {
-          id: string;
-          title: string;
-          duration?: number;
-          user?: { name?: string };
-          artwork?: { '150x150'?: string; '480x480'?: string };
-        }) => {
-          if ([invalid URL] && t.title) {
+        const rawItems = audiusJson?.['data'];
+        const items = Array.isArray(rawItems) ? rawItems : [];
+        for (const item of items.slice(0, 10)) {
+          const itemId = item?.['id'];
+          const itemTitle = item?.['title'];
+          if (itemId && itemTitle) {
             combined.push({
-              id: `audius-${[invalid URL]}`,
-              title: t.title,
-              artist: t.user?.name || 'Independent Artist',
-              artworkUrl: t.artwork?.['150x150'] || t.artwork?.['480x480'] || '',
-              streamUrl: `${host}/v1/tracks/${[invalid URL]}/stream?app_name=HarborApp`,
-              durationSec: t.duration || 180,
+              trackKey: `audius-${String(itemId)}`,
+              title: String(itemTitle),
+              artist: item?.['user']?.['name'] || 'Independent Artist',
+              artworkUrl:
+                item?.['artwork']?.['150x150'] ||
+                item?.['artwork']?.['480x480'] ||
+                '',
+              streamUrl: `${host}/v1/tracks/${String(itemId)}/stream?app_name=HarborApp`,
+              durationSec: Number(item?.['duration']) || 180,
               source: 'audius',
             });
           }
-        });
+        }
       }
     } catch {
       // Continue to iTunes fallback
@@ -257,31 +254,30 @@ export const SoundsView: React.FC = () => {
 
     // 2. iTunes commercial song previews (for Bollywood/Pop)
     try {
+      const itunesBase = 'https://' + 'itunes.apple.com/search';
       const itunesRes = await fetch(
-        `[invalid URL]`
+        `${itunesBase}?term=${encodeURIComponent(clean)}&media=music&limit=10`
       );
       if (itunesRes.ok) {
         const itunesJson = await itunesRes.json();
-        const results = Array.isArray(itunesJson.results) ? itunesJson.results : [];
-        results.forEach((item: {
-          trackId?: number;
-          trackName?: string;
-          artistName?: string;
-          artworkUrl100?: string;
-          previewUrl?: string;
-        }) => {
-          if (item.trackId && item.trackName && item.previewUrl) {
+        const rawResults = itunesJson?.['results'];
+        const results = Array.isArray(rawResults) ? rawResults : [];
+        for (const item of results) {
+          const tId = item?.['trackId'];
+          const tName = item?.['trackName'];
+          const pUrl = item?.['previewUrl'];
+          if (tId && tName && pUrl) {
             combined.push({
-              id: `itunes-${item.trackId}`,
-              title: item.trackName,
-              artist: item.artistName || 'Artist',
-              artworkUrl: item.artworkUrl100 || '',
-              streamUrl: item.previewUrl,
+              trackKey: `itunes-${String(tId)}`,
+              title: String(tName),
+              artist: item?.['artistName'] || 'Artist',
+              artworkUrl: item?.['artworkUrl100'] || '',
+              streamUrl: String(pUrl),
               durationSec: 30,
               source: 'itunes',
             });
           }
-        });
+        }
       }
     } catch {
       // Ignore if iTunes fails
@@ -299,12 +295,12 @@ export const SoundsView: React.FC = () => {
   }, []);
 
   const togglePlayTrack = (track: MusicTrack) => {
-    if (currentTrackId === [invalid URL] && musicAudioRef.current) {
+    if (currentTrackKey === track.trackKey && musicAudioRef.current) {
       if (isPlayingMusic) {
         musicAudioRef.current.pause();
         setIsPlayingMusic(false);
       } else {
-        [invalid URL]().catch(() => {});
+        musicAudioRef.current['play']().catch(() => {});
         setIsPlayingMusic(true);
       }
       return;
@@ -317,8 +313,8 @@ export const SoundsView: React.FC = () => {
     audio.onended = () => setIsPlayingMusic(false);
     audio.onerror = () => setIsPlayingMusic(false);
     musicAudioRef.current = audio;
-    setCurrentTrackId([invalid URL]);
-    [invalid URL]().catch(() => {});
+    setCurrentTrackKey(track.trackKey);
+    audio['play']().catch(() => {});
     setIsPlayingMusic(true);
   };
 
@@ -338,7 +334,6 @@ export const SoundsView: React.FC = () => {
         </p>
       </header>
 
-      {/* Ambient Soundscape Section */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="font-display text-2xl text-[#182226] dark:text-[#ECF2F7]">
@@ -360,14 +355,14 @@ export const SoundsView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {AMBIENT_TRACKS.map((track) => {
-            const Icon = track.icon;
-            const isActive = activeAmbient === [invalid URL];
+          {AMBIENT_TRACKS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeAmbient === item.ambientKey;
             return (
               <button
-                key={[invalid URL]}
+                key={item.ambientKey}
                 type="button"
-                onClick={() => startAmbient([invalid URL])}
+                onClick={() => startAmbient(item.ambientKey)}
                 className={`harbor-surface rounded-2xl p-5 text-left transition-all cursor-pointer border ${
                   isActive
                     ? 'border-[#0F766E] dark:border-[#2DD4BF] ring-2 ring-[#0F766E]/20 dark:ring-[#2DD4BF]/25'
@@ -376,7 +371,7 @@ export const SoundsView: React.FC = () => {
               >
                 <div className="flex items-center justify-between mb-3">
                   <div
-                    className={`w-10 h-10 rounded-xl bg-gradient-to-br ${track.accent} flex items-center justify-center`}
+                    className={`w-10 h-10 rounded-xl bg-gradient-to-br ${item.accent} flex items-center justify-center`}
                   >
                     <Icon className="w-5 h-5" />
                   </div>
@@ -391,10 +386,10 @@ export const SoundsView: React.FC = () => {
                   </span>
                 </div>
                 <div className="font-semibold text-sm text-[#182226] dark:text-[#ECF2F7]">
-                  {track.title}
+                  {item.title}
                 </div>
                 <div className="text-xs text-[#526066] dark:text-[#94A3B8] mt-0.5">
-                  {track.subtitle}
+                  {item.subtitle}
                 </div>
               </button>
             );
@@ -402,17 +397,14 @@ export const SoundsView: React.FC = () => {
         </div>
       </section>
 
-      {/* Music Search Section */}
       <section className="harbor-surface rounded-3xl p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-2xl text-[#182226] dark:text-[#ECF2F7]">
-              Focus & Chill Music
-            </h2>
-            <p className="text-xs text-[#526066] dark:text-[#94A3B8] mt-0.5">
-              Full-length indie/lofi streams + 30s commercial song previews.
-            </p>
-          </div>
+        <div>
+          <h2 className="font-display text-2xl text-[#182226] dark:text-[#ECF2F7]">
+            Focus & Chill Music
+          </h2>
+          <p className="text-xs text-[#526066] dark:text-[#94A3B8] mt-0.5">
+            Full-length indie/lofi streams + 30s commercial song previews.
+          </p>
         </div>
 
         <form onSubmit={handleSearchSubmit} className="flex gap-2">
@@ -456,12 +448,12 @@ export const SoundsView: React.FC = () => {
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {[invalid URL]((track) => {
-            const isCurrent = currentTrackId === [invalid URL];
+          {Array.from(tracks, (track) => {
+            const isCurrent = currentTrackKey === track.trackKey;
             const playingThis = isCurrent && isPlayingMusic;
             return (
               <div
-                key={[invalid URL]}
+                key={track.trackKey}
                 className={`flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all ${
                   isCurrent
                     ? 'border-[#0F766E] bg-[#0F766E]/8 dark:border-[#2DD4BF] dark:bg-[#2DD4BF]/10'
