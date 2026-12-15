@@ -6,14 +6,13 @@ import {
   Clock,
   Headphones,
   HeartHandshake,
-  Lock,
+  LayoutGrid,
   MessageSquare,
   Moon,
   PhoneCall,
   Search,
   ShieldCheck,
   Smile,
-  Sparkles,
   Sun,
   Wind,
 } from 'lucide-react';
@@ -27,61 +26,54 @@ interface LandingViewProps {
   onEnterApp: (targetTab?: AppTab) => void;
 }
 
+const QUICK_LINKS: { label: string; tab: AppTab }[] = [
+  { label: 'AI Companion', tab: 'chat' },
+  { label: 'Daily Calm', tab: 'breathe' },
+  { label: 'Focus & Music', tab: 'sounds' },
+  { label: '24×7 Helplines', tab: 'resources' },
+];
+
 const FEATURE_TILES: {
   tab: AppTab;
   title: string;
-  subtitle: string;
   icon: React.ComponentType<{ className?: string }>;
-  colorClass: string;
+  iconBg: string;
 }[] = [
   {
     tab: 'chat',
     title: 'AI Companion',
-    subtitle: 'English & Hinglish',
     icon: MessageSquare,
-    colorClass: 'bg-teal-500/12 text-[#0F766E] dark:text-[#2DD4BF]',
+    iconBg: 'bg-gradient-to-br from-orange-400 to-rose-500 text-white',
   },
   {
     tab: 'breathe',
     title: '4-4-6 Breathe',
-    subtitle: 'Calm anxiety fast',
     icon: Wind,
-    colorClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400',
+    iconBg: 'bg-gradient-to-br from-violet-500 to-purple-600 text-white',
   },
   {
     tab: 'mood',
     title: 'Mood Tracker',
-    subtitle: '7-day check-ins',
     icon: Smile,
-    colorClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
+    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white',
   },
   {
     tab: 'focus',
     title: 'Focus Timer',
-    subtitle: '25m study sprints',
     icon: Clock,
-    colorClass: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400',
-  },
-  {
-    tab: 'journal',
-    title: 'Private Journal',
-    subtitle: 'Saved on-device',
-    icon: BookOpen,
-    colorClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
+    iconBg: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white',
   },
   {
     tab: 'sounds',
     title: 'Calm Sounds',
-    subtitle: 'Rain & Lofi music',
     icon: Headphones,
-    colorClass: 'bg-violet-500/12 text-violet-600 dark:text-violet-400',
+    iconBg: 'bg-gradient-to-br from-emerald-400 to-teal-600 text-white',
   },
   {
-    tab: 'mentor',
-    title: 'Mentor & Safety',
-    subtitle: '24×7 Helplines',
-    icon: HeartHandshake,
-    colorClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
+    tab: 'journal',
+    title: 'All Tools',
+    icon: LayoutGrid,
+    iconBg: 'bg-gradient-to-br from-pink-500 to-orange-500 text-white',
   },
 ];
 
@@ -94,61 +86,54 @@ export const LandingView: React.FC<LandingViewProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
 
-  const filteredTiles = searchTerm.trim()
-    ? FEATURE_TILES.filter(
-        (t) =>
-          t.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          t.subtitle.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    : FEATURE_TILES;
-
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (filteredTiles.length > 0) {
-      onEnterApp(filteredTiles[0].tab);
-    } else {
-      onEnterApp('chat');
-    }
+    const q = searchTerm.toLowerCase();
+    if (q.includes('mood')) return onEnterApp('mood');
+    if (q.includes('breathe')) return onEnterApp('breathe');
+    if (q.includes('focus')) return onEnterApp('focus');
+    if (q.includes('sound') || q.includes('music') || q.includes('lofi')) return onEnterApp('sounds');
+    if (q.includes('journal')) return onEnterApp('journal');
+    if (q.includes('help') || q.includes('mentor')) return onEnterApp('mentor');
+    onEnterApp('chat');
   };
 
   return (
     <div className="min-h-screen harbor-canvas text-[#182226] dark:text-[#ECF2F7] flex flex-col">
-      {/* Top Navbar (Klook-inspired clean header) */}
-      <header className="sticky top-0 z-30 border-b border-black/8 dark:border-white/8 bg-[#FAF7F2]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-          {/* Brand + Quick Tool Search */}
+      {/* Top Navbar (Klook-style) */}
+      <header className="sticky top-0 z-30 bg-white/90 dark:bg-[#0B0F17]/90 backdrop-blur-md border-b border-black/8 dark:border-white/8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 flex-1 min-w-0">
-            <div className="flex items-center gap-2.5 shrink-0">
-              <div className="w-9 h-9 rounded-xl bg-[#0F766E] dark:bg-[#2DD4BF] text-white dark:text-[#061217] flex items-center justify-center shadow-sm">
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF5B00] to-[#F59E0B] text-white flex items-center justify-center shadow-sm">
                 <Anchor className="w-5 h-5" />
               </div>
-              <span className="font-display text-2xl tracking-tight">Harbor</span>
+              <span className="font-display text-2xl font-bold tracking-tight text-[#FF5B00]">
+                Harbor
+              </span>
             </div>
 
-            <form onSubmit={handleSearchSubmit} className="hidden md:block flex-1 max-w-md">
+            <form onSubmit={handleSearchSubmit} className="hidden md:block flex-1 max-w-sm">
               <div className="relative">
                 <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search tools (e.g., AI Chat, Breathe, Lofi, Journal)..."
-                  className="w-full pl-10 pr-4 py-2 rounded-full text-xs harbor-input"
+                  placeholder="Search tools or mood support..."
+                  className="w-full pl-10 pr-4 py-2 rounded-full text-xs bg-[#F4F5F7] dark:bg-white/10 border border-transparent focus:border-[#FF5B00] focus:outline-none"
                 />
               </div>
             </form>
           </div>
 
-          {/* Right Controls: Language, Theme, Sign up, Log in */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden sm:inline-flex p-0.5 rounded-full harbor-surface-subtle text-xs">
+          <div className="flex items-center gap-2.5 shrink-0 text-xs">
+            <div className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full harbor-surface-subtle">
               <button
                 type="button"
                 onClick={() => onChangeLanguage('en')}
-                className={`px-2.5 py-1 rounded-full font-medium transition-colors cursor-pointer ${
-                  language === 'en'
-                    ? 'bg-[#0F766E] text-white dark:bg-[#2DD4BF] dark:text-[#061217]'
-                    : 'text-[#526066] dark:text-[#94A3B8]'
+                className={`px-2 py-0.5 rounded-full font-semibold cursor-pointer ${
+                  language === 'en' ? 'bg-[#0F766E] text-white dark:bg-[#2DD4BF] dark:text-[#061217]' : ''
                 }`}
               >
                 EN
@@ -156,10 +141,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeLanguage('hinglish')}
-                className={`px-2.5 py-1 rounded-full font-medium transition-colors cursor-pointer ${
-                  language === 'hinglish'
-                    ? 'bg-[#0F766E] text-white dark:bg-[#2DD4BF] dark:text-[#061217]'
-                    : 'text-[#526066] dark:text-[#94A3B8]'
+                className={`px-2 py-0.5 rounded-full font-semibold cursor-pointer ${
+                  language === 'hinglish' ? 'bg-[#0F766E] text-white dark:bg-[#2DD4BF] dark:text-[#061217]' : ''
                 }`}
               >
                 Hinglish
@@ -169,8 +152,8 @@ export const LandingView: React.FC<LandingViewProps> = ({
             <button
               type="button"
               onClick={onToggleTheme}
-              aria-label="Toggle color theme"
-              className="p-2 rounded-full harbor-surface-subtle text-[#526066] dark:text-[#94A3B8] hover:text-[#182226] dark:hover:text-white transition-colors cursor-pointer"
+              aria-label="Toggle theme"
+              className="p-2 rounded-full harbor-surface-subtle hover:opacity-80 cursor-pointer"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -178,7 +161,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
             <button
               type="button"
               onClick={() => onEnterApp('chat')}
-              className="hidden sm:inline-flex px-4 py-2 rounded-full text-xs font-semibold text-[#182226] dark:text-[#ECF2F7] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex px-3 py-2 font-semibold hover:text-[#FF5B00] transition-colors cursor-pointer"
             >
               Sign up
             </button>
@@ -186,175 +169,202 @@ export const LandingView: React.FC<LandingViewProps> = ({
             <button
               type="button"
               onClick={() => onEnterApp('chat')}
-              className="px-4 py-2 rounded-full text-xs font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#061217] transition-colors cursor-pointer whitespace-nowrap"
+              className="px-4 py-2 rounded-full font-semibold bg-[#FF5B00] hover:bg-[#E04E00] text-white transition-colors cursor-pointer whitespace-nowrap shadow-sm"
             >
               Log in
             </button>
           </div>
         </div>
+
+        {/* Sub-nav Strip (Klook "Popular regions / destinations" row) */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 border-t border-black/5 dark:border-white/5 flex items-center gap-6 overflow-x-auto no-scrollbar text-xs font-medium text-[#475569] dark:text-[#CBD5E1]">
+          {QUICK_LINKS.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={() => onEnterApp(item.tab)}
+              className="hover:text-[#FF5B00] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 sm:py-10 space-y-10">
-        {/* Hero Greeting */}
-        <section className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full harbor-surface-subtle text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Anonymous Student Wellbeing Sanctuary · Grades IX–XII</span>
-            </div>
-            <h1 className="font-display text-4xl sm:text-5xl leading-tight">
-              A quiet, private place to land.
-            </h1>
-            <p className="text-sm sm:text-base text-[#526066] dark:text-[#94A3B8] leading-relaxed">
-              {language === 'hinglish'
-                ? 'Exam stress ho ya late-night overthinking—bina kisi judgement ke baat karo, breathe karo, aur apne aap ko recharge karo.'
-                : 'Whether it is exam pressure or late-night overthinking—talk freely without judgment, calm your mind, and stay protected with 24×7 safety tools.'}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onEnterApp('chat')}
-            className="self-start md:self-auto px-6 py-3.5 rounded-2xl text-sm font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] dark:text-[#061217] inline-flex items-center gap-2 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <span>Enter Harbor Anonymously</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-7 space-y-10">
+        {/* 6-Card Icon Category Strip (Klook style) */}
+        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          {FEATURE_TILES.map((tile) => {
+            const Icon = tile.icon;
+            return (
+              <button
+                key={tile.title}
+                type="button"
+                onClick={() => onEnterApp(tile.tab)}
+                className="harbor-surface rounded-2xl py-5 px-3 flex flex-col items-center justify-center gap-3 hover:-translate-y-0.5 hover:shadow-md transition-all cursor-pointer"
+              >
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${tile.iconBg}`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+                <span className="text-xs font-semibold text-[#182226] dark:text-[#ECF2F7]">
+                  {tile.title}
+                </span>
+              </button>
+            );
+          })}
         </section>
 
-        {/* Feature Icon Strip (Klook-style quick tool cards) */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-2xl">What Harbor Provides</h2>
-            <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-              Tap any tool to get started
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-            {filteredTiles.map((tile) => {
-              const Icon = tile.icon;
-              return (
-                <button
-                  key={tile.tab}
-                  type="button"
-                  onClick={() => onEnterApp(tile.tab)}
-                  className="harbor-surface rounded-2xl p-4 flex flex-col items-center text-center gap-2.5 hover:border-[#0F766E]/50 dark:hover:border-[#2DD4BF]/50 hover:-translate-y-0.5 transition-all cursor-pointer"
-                >
-                  <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center ${tile.colorClass}`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-[#182226] dark:text-[#ECF2F7]">
-                      {tile.title}
-                    </div>
-                    <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">
-                      {tile.subtitle}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 3 Highlight Promo Cards (Klook "Offers for you" style) */}
+        {/* "What Harbor Provides" — 3 Vibrant Banner Cards (Klook "Offers for you" style) */}
         <section className="space-y-4">
-          <h2 className="font-display text-2xl sm:text-3xl">Built for your peace of mind</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold">
+              Built for your peace of mind
+            </h2>
+            <button
+              type="button"
+              onClick={() => onEnterApp('chat')}
+              className="text-xs font-semibold text-[#FF5B00] hover:underline cursor-pointer inline-flex items-center gap-1"
+            >
+              Enter Harbor <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Card 1 */}
-            <div className="rounded-3xl p-6 bg-gradient-to-br from-[#0F766E] to-[#115E59] text-white flex flex-col justify-between gap-5 shadow-md">
-              <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  Bilingual AI Companion
+            {/* Banner 1: Warm Coral-Orange */}
+            <div className="rounded-2xl p-6 bg-gradient-to-br from-[#FF6B2B] via-[#F97316] to-[#F59E0B] text-white flex flex-col justify-between min-h-[195px] shadow-md">
+              <div className="space-y-2">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-semibold">
+                  Anonymous AI Chat
                 </span>
-                <h3 className="font-display text-2xl">Talk in English or Hinglish</h3>
-                <p className="text-xs text-white/85 leading-relaxed">
-                  Share freely under an anonymous handle like <strong>Mist_5787</strong>. Get warm, brief replies with optional voice read-aloud.
+                <h3 className="font-display text-2xl font-bold leading-snug">
+                  English &amp; Hinglish Companion
+                </h3>
+                <p className="text-xs text-white/90 leading-relaxed">
+                  Chat under a random handle like <strong>Mist_5787</strong> with voice read-aloud and zero judgment.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onEnterApp('chat')}
-                className="self-start px-4 py-2 rounded-xl bg-white text-[#0F766E] text-xs font-semibold hover:bg-white/90 transition-colors cursor-pointer"
+                className="self-start mt-4 px-4 py-1.5 rounded-full bg-white text-[#EA580C] text-xs font-bold hover:bg-white/90 transition-colors cursor-pointer"
               >
-                Start Chatting →
+                Start Chatting
               </button>
             </div>
 
-            {/* Card 2 */}
-            <div className="rounded-3xl p-6 bg-gradient-to-br from-[#1E293B] to-[#0F172A] text-white border border-white/10 flex flex-col justify-between gap-5 shadow-md">
-              <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2DD4BF]/15 text-[#2DD4BF] text-[11px] font-semibold">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  Two-Layer Crisis Safety
+            {/* Banner 2: Ocean Teal-Blue */}
+            <div className="rounded-2xl p-6 bg-gradient-to-br from-[#0F766E] via-[#0D9488] to-[#0284C7] text-white flex flex-col justify-between min-h-[195px] shadow-md">
+              <div className="space-y-2">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-semibold">
+                  2-Layer Crisis Safety
                 </span>
-                <h3 className="font-display text-2xl">Zero false alarms, real help</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Understands casual exam venting without panic, while instantly surfacing <strong>Tele MANAS (14416), KIRAN &amp; 112</strong> plus discreet parent alerts in real crisis.
+                <h3 className="font-display text-2xl font-bold leading-snug">
+                  Zero False Alarms, Real Help
+                </h3>
+                <p className="text-xs text-white/90 leading-relaxed">
+                  Understands casual exam venting, while keeping <strong>Tele MANAS (14416), KIRAN &amp; 112</strong> one tap away.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onEnterApp('resources')}
-                className="self-start px-4 py-2 rounded-xl bg-[#2DD4BF] text-[#061217] text-xs font-semibold hover:bg-[#5EEAD4] transition-colors cursor-pointer"
+                className="self-start mt-4 px-4 py-1.5 rounded-full bg-white text-[#0F766E] text-xs font-bold hover:bg-white/90 transition-colors cursor-pointer"
               >
-                View Helplines →
+                Safety Tools
               </button>
             </div>
 
-            {/* Card 3 */}
-            <div className="rounded-3xl p-6 harbor-surface flex flex-col justify-between gap-5">
-              <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/12 text-[#B45309] dark:text-[#FBBF24] text-[11px] font-semibold">
-                  <Lock className="w-3.5 h-3.5" />
-                  100% On-Device Privacy
+            {/* Banner 3: Soft Lavender-Indigo */}
+            <div className="rounded-2xl p-6 bg-gradient-to-br from-[#EDE9FE] via-[#E0E7FF] to-[#FCE7F3] text-[#1E1B4B] flex flex-col justify-between min-h-[195px] shadow-sm border border-purple-200/70">
+              <div className="space-y-2">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FF5B00] text-white text-[11px] font-bold">
+                  Harbor Exclusive
                 </span>
-                <h3 className="font-display text-2xl text-[#182226] dark:text-[#ECF2F7]">
-                  Your space stays yours
+                <h3 className="font-display text-2xl font-bold leading-snug">
+                  100% On-Device Privacy
                 </h3>
-                <p className="text-xs text-[#526066] dark:text-[#94A3B8] leading-relaxed">
-                  Private journals, mood streaks, and favorite calm tracks stay strictly on your device—protected with salted SHA-256 hashing and Email OTP.
+                <p className="text-xs text-[#312E81] leading-relaxed">
+                  Private Journal, Mood Streaks &amp; Full-Length Lofi Music stay strictly on your device.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onEnterApp('sounds')}
-                className="self-start px-4 py-2 rounded-xl harbor-surface-subtle text-[#0F766E] dark:text-[#2DD4BF] text-xs font-semibold hover:opacity-85 transition-opacity cursor-pointer"
+                className="self-start mt-4 px-4 py-1.5 rounded-full bg-[#4F46E5] text-white text-xs font-bold hover:bg-[#4338CA] transition-colors cursor-pointer"
               >
-                Explore Calm Tools →
+                Explore Toolkit
               </button>
             </div>
           </div>
         </section>
 
-        {/* Bottom Verified Helplines & Trust Strip */}
-        <section className="harbor-surface rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-500/12 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-              <PhoneCall className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-sm font-semibold">
-                24×7 Verified Indian Helplines Built-In
-              </div>
-              <div className="text-xs text-[#526066] dark:text-[#94A3B8]">
-                Tele MANAS: <strong>14416</strong> · KIRAN: <strong>1800-599-0019</strong> · Emergency: <strong>112</strong>
-              </div>
-            </div>
+        {/* "Where to next?" — Explore Harbor Grid (Klook bottom section) */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold">
+              Where to next?
+            </h2>
+            <button
+              type="button"
+              onClick={() => onEnterApp('chat')}
+              className="text-xs font-semibold text-[#526066] dark:text-[#94A3B8] hover:text-[#FF5B00] underline cursor-pointer"
+            >
+              See all tools
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onEnterApp('chat')}
-            className="px-4 py-2 rounded-xl text-xs font-semibold border border-[#0F766E]/30 dark:border-[#2DD4BF]/30 text-[#0F766E] dark:text-[#2DD4BF] hover:bg-[#0F766E]/8 dark:hover:bg-[#2DD4BF]/10 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Create Anonymous Account
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <button
+              type="button"
+              onClick={() => onEnterApp('journal')}
+              className="harbor-surface rounded-2xl p-5 text-left hover:shadow-md transition-all cursor-pointer space-y-2"
+            >
+              <BookOpen className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <div className="text-sm font-bold">Private Journal</div>
+              <p className="text-xs text-[#526066] dark:text-[#94A3B8]">
+                Write late-night thoughts stored only in your browser.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onEnterApp('mood')}
+              className="harbor-surface rounded-2xl p-5 text-left hover:shadow-md transition-all cursor-pointer space-y-2"
+            >
+              <Smile className="w-5 h-5 text-amber-500" />
+              <div className="text-sm font-bold">7-Day Mood Tracker</div>
+              <p className="text-xs text-[#526066] dark:text-[#94A3B8]">
+                Spot triggers like Academics, Sleep, or Friends early.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onEnterApp('mentor')}
+              className="harbor-surface rounded-2xl p-5 text-left hover:shadow-md transition-all cursor-pointer space-y-2"
+            >
+              <HeartHandshake className="w-5 h-5 text-rose-500" />
+              <div className="text-sm font-bold">Mentor Handoff</div>
+              <p className="text-xs text-[#526066] dark:text-[#94A3B8]">
+                Reach trusted adults or school counselors safely.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onEnterApp('resources')}
+              className="harbor-surface rounded-2xl p-5 text-left hover:shadow-md transition-all cursor-pointer space-y-2"
+            >
+              <ShieldCheck className="w-5 h-5 text-[#0F766E] dark:text-[#2DD4BF]" />
+              <div className="text-sm font-bold flex items-center gap-1.5">
+                <PhoneCall className="w-3.5 h-3.5" />
+                24×7 Helplines
+              </div>
+              <p className="text-xs text-[#526066] dark:text-[#94A3B8]">
+                Tele MANAS (14416), KIRAN (1800-599-0019) &amp; 112.
+              </p>
+            </button>
+          </div>
         </section>
       </main>
     </div>
