@@ -1,149 +1,124 @@
-@import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+import { useEffect, useState } from 'react';
+import type { AppTab, LanguageMode, StudentAccount, ThemeMode } from './types';
+import {
+  loadAccounts,
+  loadLanguage,
+  loadSessionEmail,
+  loadTheme,
+  saveLanguage,
+  saveSessionEmail,
+  saveTheme,
+} from './utils/storage';
+import { AuthScreen } from './components/AuthScreen';
+import { DesktopSidebar, MobileHeader, MobilePillDock } from './components/Navigation';
+import { ChatView } from './components/ChatView';
+import { BreatheView } from './components/BreatheView';
+import { MoodView } from './components/MoodView';
+import { FocusView } from './components/FocusView';
+import { JournalView } from './components/JournalView';
+import { SoundsView } from './components/SoundsView';
+import { ResourcesView } from './components/ResourcesView';
+import { MentorHandoffView } from './components/MentorHandoffView';
 
-@theme {
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
+  const [language, setLanguage] = useState<LanguageMode>(() => loadLanguage());
+  const [activeTab, setActiveTab] = useState<AppTab>('chat');
+  const [account, setAccount] = useState<StudentAccount | null>(() => {
+    const email = loadSessionEmail();
+    if (!email) return null;
+    const accounts = loadAccounts();
+    return accounts.find((a) => a.email.toLowerCase() === email.toLowerCase()) ?? null;
+  });
 
-  --color-aurora-bg: #070B14;
-  --color-aurora-surface: #111827;
-  --color-aurora-teal: #2DD4BF;
-  --color-aurora-amber: #F59E0B;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    saveTheme(theme);
+  }, [theme]);
 
-  --color-paper-bg: #FFF9F5;
-  --color-paper-surface: #FFFFFF;
-  --color-paper-teal: #0F766E;
-}
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
-@layer base {
-  html {
-    font-family: var(--font-sans);
-    scroll-behavior: smooth;
+  const handleChangeLanguage = (nextLang: LanguageMode) => {
+    setLanguage(nextLang);
+    saveLanguage(nextLang);
+  };
+
+  const handleSignOut = () => {
+    if (account) {
+      try {
+        sessionStorage.removeItem(`harbor_crisis_email_sent_at_${account.anonymousId}`);
+      } catch {
+        // Ignore
+      }
+    }
+    saveSessionEmail(null);
+    setAccount(null);
+    setActiveTab('chat');
+  };
+
+  if (!account) {
+    return (
+      <AuthScreen
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onAuthenticated={(signedInAccount) => {
+          setAccount(signedInAccount);
+          setActiveTab('chat');
+        }}
+      />
+    );
   }
 
-  h1, h2, .font-display {
-    font-family: var(--font-serif);
-    text-wrap: balance;
-  }
+  return (
+    <div className="min-h-screen harbor-canvas text-[#182226] dark:text-[#ECF2F7] flex flex-col lg:flex-row">
+      <DesktopSidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        account={account}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onSignOut={handleSignOut}
+      />
 
-  .dark body {
-    letter-spacing: 0.008em;
-  }
-}
+      <div className="flex-1 flex flex-col min-w-0">
+        <MobileHeader
+          account={account}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onOpenMentor={() => setActiveTab('mentor')}
+          onSignOut={handleSignOut}
+          activeTab={activeTab}
+        />
 
-/* Vibrant Sunrise Pastel (Light) & Vivid Midnight Aurora (Dark) */
-.harbor-canvas {
-  background-color: #FFF9F5;
-  background-image:
-    radial-gradient(ellipse 70% 55% at 8% 0%, rgba(255, 107, 43, 0.20), transparent 60%),
-    radial-gradient(ellipse 70% 55% at 92% 6%, rgba(20, 184, 166, 0.20), transparent 60%),
-    radial-gradient(ellipse 65% 55% at 50% 98%, rgba(168, 85, 247, 0.16), transparent 62%);
-  background-attachment: fixed;
-}
+        <main className="flex-1 px-4 sm:px-8 lg:px-10 pt-6 pb-24 lg:py-7">
+          {activeTab === 'chat' && (
+            <ChatView
+              account={account}
+              language={language}
+              onChangeLanguage={handleChangeLanguage}
+              onOpenMentor={() => setActiveTab('mentor')}
+            />
+          )}
+          {activeTab === 'breathe' && <BreatheView account={account} />}
+          {activeTab === 'mood' && <MoodView account={account} />}
+          {activeTab === 'focus' && <FocusView account={account} />}
+          {activeTab === 'journal' && <JournalView account={account} />}
+          {activeTab === 'sounds' && <SoundsView account={account} />}
+          {activeTab === 'resources' && (
+            <ResourcesView onOpenMentor={() => setActiveTab('mentor')} />
+          )}
+          {activeTab === 'mentor' && <MentorHandoffView account={account} />}
+        </main>
 
-.dark .harbor-canvas {
-  background-color: #070B14;
-  background-image:
-    radial-gradient(ellipse 75% 55% at 12% -5%, rgba(45, 212, 191, 0.24), transparent 62%),
-    radial-gradient(ellipse 65% 50% at 90% 8%, rgba(249, 115, 22, 0.20), transparent 60%),
-    radial-gradient(ellipse 65% 50% at 50% 102%, rgba(168, 85, 247, 0.22), transparent 62%);
-  background-attachment: fixed;
-}
-
-/* Glossy frosted glass cards */
-.harbor-surface {
-  background-color: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow:
-    0 8px 28px -8px rgba(15, 118, 110, 0.12),
-    0 2px 6px rgba(255, 107, 43, 0.06);
-}
-
-.dark .harbor-surface {
-  background-color: rgba(17, 24, 39, 0.72);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.6);
-}
-
-.harbor-surface-subtle {
-  background-color: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(15, 118, 110, 0.12);
-}
-
-.dark .harbor-surface-subtle {
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-}
-
-.harbor-input {
-  background-color: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(24, 34, 38, 0.14);
-  color: #182226;
-  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.harbor-input::placeholder {
-  color: #6B7B82;
-}
-
-.harbor-input:focus {
-  outline: none;
-  border-color: #FF5B00;
-  box-shadow: 0 0 0 3px rgba(255, 91, 0, 0.15);
-}
-
-.dark .harbor-input {
-  background-color: rgba(11, 15, 23, 0.80);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #ECF2F7;
-}
-
-.dark .harbor-input::placeholder {
-  color: #7D8DA1;
-}
-
-.dark .harbor-input:focus {
-  border-color: #2DD4BF;
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.20);
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.25);
-  border-radius: 9999px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+        <MobilePillDock activeTab={activeTab} onSelectTab={setActiveTab} />
+      </div>
+    </div>
+  );
 }
