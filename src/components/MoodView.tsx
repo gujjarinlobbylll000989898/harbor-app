@@ -10,17 +10,22 @@ interface MoodViewProps {
 
 const MOOD_OPTIONS: {
   score: 1 | 2 | 3 | 4 | 5;
+  emoji: string;
   label: string;
   description: string;
 }[] = [
-  { score: 5, label: 'Calm', description: 'Grounded & light' },
-  { score: 4, label: 'Steady', description: 'Managing okay' },
-  { score: 3, label: 'Stretched', description: 'A bit drained' },
-  { score: 2, label: 'Heavy', description: 'Low or tense' },
-  { score: 1, label: 'Overwhelmed', description: 'Need gentleness' },
+  { score: 5, emoji: '😌', label: 'Calm', description: 'Grounded & light' },
+  { score: 4, emoji: '🙂', label: 'Steady', description: 'Managing okay' },
+  { score: 3, emoji: '😓', label: 'Stretched', description: 'A bit drained' },
+  { score: 2, emoji: '😔', label: 'Heavy', description: 'Low or tense' },
+  { score: 1, emoji: '😢', label: 'Overwhelmed', description: 'Need gentleness' },
 ];
 
 const CONTEXT_OPTIONS = ['Academics', 'Sleep', 'Family', 'Friends', 'Rest', 'Other'];
+
+function getMoodEmoji(score: number): string {
+  return MOOD_OPTIONS.find((m) => m.score === score)?.emoji ?? '🙂';
+}
 
 function computeStreak(entries: MoodEntry[]): number {
   if (entries.length === 0) return 0;
@@ -209,8 +214,9 @@ export const MoodView: React.FC<MoodViewProps> = ({ account }) => {
                   }`}
                 >
                   <div>
-                    <div className="text-sm font-semibold text-[#182226] dark:text-[#ECF2F7]">
-                      {option.label}
+                    <div className="text-sm font-semibold text-[#182226] dark:text-[#ECF2F7] flex items-center gap-2">
+                      <span aria-hidden="true" className="text-base">{option.emoji}</span>
+                      <span>{option.label}</span>
                     </div>
                     <div className="text-xs text-[#526066] dark:text-[#94A3B8]">
                       {option.description}
@@ -419,7 +425,7 @@ export const MoodView: React.FC<MoodViewProps> = ({ account }) => {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span className="font-semibold text-[#182226] dark:text-[#ECF2F7]">
-                          {item.label}
+                          {getMoodEmoji(item.score)} {item.label}
                         </span>
                         <span className="font-mono text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                           {item.score}/5
