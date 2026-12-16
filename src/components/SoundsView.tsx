@@ -9,6 +9,11 @@ import {
   Search,
   Music,
   Loader2,
+  SkipBack,
+  SkipForward,
+  Repeat,
+  RotateCcw,
+  RotateCw,
 } from 'lucide-react';
 
 type AmbientId = 'rain' | 'ocean' | 'hum';
@@ -33,6 +38,9 @@ interface YTPlayerInstance {
   loadVideoById: (videoKey: string) => void;
   playVideo: () => void;
   pauseVideo: () => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime: () => number;
+  getDuration: () => number;
   destroy: () => void;
 }
 
@@ -90,6 +98,13 @@ const QUICK_QUERIES = [
   'Hindi Acoustic',
 ];
 
+function formatSeconds(sec: number): string {
+  if (!sec || !Number.isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
 export const SoundsView: React.FC = () => {
   const [activeAmbient, setActiveAmbient] = useState<AmbientId | null>(null);
   const [ambientVolume, setAmbientVolume] = useState<number>(0.45);
@@ -101,11 +116,40 @@ export const SoundsView: React.FC = () => {
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isRepeat, setIsRepeat] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [totalDuration, setTotalDuration] = useState(0);
   const [playerReady, setPlayerReady] = useState(false);
 
   const ytPlayerRef = useRef<YTPlayerInstance | null>(null);
+  const isRepeatRef = useRef(isRepeat);
+  const tracksRef = useRef(tracks);
+  const currentTrackRef = useRef(currentTrack);
+
+  useEffect(() => {
+    isRepeatRef.current = isRepeat;
+  }, [isRepeat]);
+
+  useEffect(() => {
+    tracksRef.current = tracks;
+  }, [tracks]);
+
+  useEffect(() => {
+    currentTrackRef.current = currentTrack;
+  }, [currentTrack]);
+
+  const playTrackItem = (track: AudioTrack) => {
+    if (!ytPlayerRef.current || !playerReady) return;
+    setCurrentTrack(track);
+    setCurrentTime(0);
+    setTotalDuration(0);
+    ytPlayerRef.current.loadVideoById(track.videoKey);
+    ytPlayerRef.current.playVideo();
+    setIsPlaying(true);
+  };
 
   // Load hidden YouTube Audio-Only Player
   useEffect(() => {
@@ -122,10 +166,38 @@ export const SoundsView: React.FC = () => {
         events: {
           onReady: () => setPlayerReady(true),
           onStateChange: (ev) => {
-            // 1 = playing, 2 = paused, 0 = ended
             const stateCode = ev?.['data'];
-            if (stateCode === 1) setIsPlaying(true);
-            if (stateCode === 2 || stateCode === 0) setIsPlaying(false);
+            if (stateCode === 1) {
+              setIsPlaying(true);
+              const dur = ytPlayerRef.current?.getDuration?.() || 0;
+              if (dur > 0) setTotalDuration(dur);
+            } else if (stateCode === 2) {
+              setIsPlaying(false);
+            } else if (stateCode === 0) {
+              // Song ended: repeat same song or auto-play next
+              if (isRepeatRef.current && ytPlayerRef.current) {
+                ytPlayerRef.current.seekTo(0, true);
+                ytPlayerRef.current.playVideo();
+                setCurrentTime(0);
+                setIsPlaying(true);
+              } else if (tracksRef.current.length > 0 && currentTrackRef.current && ytPlayerRef.current) {
+                const idx = tracksRef.current.findIndex(
+                  (t) => t.videoKey === currentTrackRef.current?.videoKey
+                );
+                const nextIdx = idx >= 0 ? (idx + 1) % tracksRef.current.length : 0;
+                const nextSong = tracksRef.current[nextIdx];
+                if (nextSong) {
+                  setCurrentTrack(nextSong);
+                  setCurrentTime(0);
+                  setTotalDuration(0);
+                  ytPlayerRef.current.loadVideoById(nextSong.videoKey);
+                  ytPlayerRef.current.playVideo();
+                  setIsPlaying(true);
+                }
+              } else {
+                setIsPlaying(false);
+              }
+            }
           },
         },
       });
@@ -154,6 +226,19 @@ export const SoundsView: React.FC = () => {
       }
     };
   }, []);
+
+  // Poll progress bar every 500ms while playing
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setInterval(() => {
+      if (!ytPlayerRef.current) return;
+      const cur = ytPlayerRef.current.getCurrentTime?.() || 0;
+      const dur = ytPlayerRef.current.getDuration?.() || 0;
+      setCurrentTime(cur);
+      if (dur > 0) setTotalDuration(dur);
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [isPlaying]);
 
   const stopAmbient = () => {
     activeNodesRef.current.forEach((node) => {
@@ -299,10 +384,29 @@ export const SoundsView: React.FC = () => {
       return;
     }
 
-    setCurrentTrack(track);
-    ytPlayerRef.current.loadVideoById(track.videoKey);
-    ytPlayerRef.current.playVideo();
-    setIsPlaying(true);
+    playTrackItem(track);
+  };
+
+  const handleSkipTrack = (direction: -1 | 1) => {
+    if (tracks.length === 0 || !currentTrack) return;
+    const idx = tracks.findIndex((t) => t.videoKey === currentTrack.videoKey);
+    const nextIdx =
+      idx >= 0
+        ? (idx + direction + tracks.length) % tracks.length
+        : 0;
+    const target = tracks[nextIdx];
+    if (target) playTrackItem(target);
+  };
+
+  const handleSeek = (nextSec: number) => {
+    if (!ytPlayerRef.current || !playerReady) return;
+    const clamped = Math.max(0, Math.min(nextSec, totalDuration || nextSec));
+    setCurrentTime(clamped);
+    ytPlayerRef.current.seekTo(clamped, true);
+  };
+
+  const handleJump = (deltaSec: number) => {
+    handleSeek(currentTime + deltaSec);
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -322,7 +426,7 @@ export const SoundsView: React.FC = () => {
           Ambient & Music Sanctuary
         </h1>
         <p className="text-sm text-[#526066] dark:text-[#94A3B8] mt-1">
-          Audio-only full songs & calm soundscapes with zero video distractions.
+          Audio-only full songs & calm soundscapes that keep playing across all tabs.
         </p>
       </header>
 
@@ -395,7 +499,7 @@ export const SoundsView: React.FC = () => {
             Full-Length Audio Music
           </h2>
           <p className="text-xs text-[#526066] dark:text-[#94A3B8] mt-0.5">
-            Search any Hindi, Punjabi, English, or Lofi song — plays full length in audio-only mode.
+            Search any Hindi, Punjabi, English, or Lofi song — scrub, skip, and loop seamlessly.
           </p>
         </div>
 
@@ -435,37 +539,131 @@ export const SoundsView: React.FC = () => {
           ))}
         </div>
 
+        {/* Aesthetic Now Playing Deck with Seek, Skip & Repeat */}
         {currentTrack && (
-          <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FF5B00]/10 border border-[#FF5B00]/30">
-            <div className="flex items-center gap-3 min-w-0">
-              {currentTrack.artworkUrl ? (
-                <img
-                  src={currentTrack.artworkUrl}
-                  alt={currentTrack.title}
-                  className="w-11 h-11 rounded-xl object-cover shrink-0"
-                />
-              ) : (
-                <div className="w-11 h-11 rounded-xl bg-[#FF5B00]/20 flex items-center justify-center shrink-0">
-                  <Music className="w-5 h-5 text-[#FF5B00]" />
+          <div className="relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-[#FFF4EC] via-[#FFFFFF] to-[#F5F3FF] dark:from-[#1E1B2E] dark:via-[#111827] dark:to-[#0F172A] border border-[#FF5B00]/25 shadow-md space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="relative shrink-0">
+                  {currentTrack.artworkUrl ? (
+                    <img
+                      src={currentTrack.artworkUrl}
+                      alt={currentTrack.title}
+                      className={`w-14 h-14 rounded-2xl object-cover shadow-md transition-transform duration-500 ${
+                        isPlaying ? 'scale-105' : 'scale-100'
+                      }`}
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-2xl bg-[#FF5B00]/15 flex items-center justify-center">
+                      <Music className="w-6 h-6 text-[#FF5B00]" />
+                    </div>
+                  )}
                 </div>
-              )}
-              <div className="min-w-0">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#FF5B00]">
-                  {isPlaying ? 'Now Playing (Audio Only)' : 'Paused'}
-                </div>
-                <div className="text-sm font-semibold text-[#182226] dark:text-[#ECF2F7] truncate">
-                  {currentTrack.title}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF5B00]">
+                      {isPlaying ? 'Now Playing' : 'Paused'}
+                    </span>
+                    {isPlaying && (
+                      <span className="inline-flex items-end gap-0.5 h-3">
+                        <span className="w-0.5 h-2 bg-[#FF5B00] rounded-full animate-pulse" />
+                        <span className="w-0.5 h-3 bg-[#7C3AED] rounded-full animate-pulse" />
+                        <span className="w-0.5 h-1.5 bg-[#FF5B00] rounded-full animate-pulse" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-base font-bold text-[#182226] dark:text-[#ECF2F7] truncate">
+                    {currentTrack.title}
+                  </div>
+                  <div className="text-xs text-[#526066] dark:text-[#94A3B8] truncate">
+                    {currentTrack.artist}
+                  </div>
                 </div>
               </div>
+
+              {/* Playback Controls */}
+              <div className="flex items-center justify-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleSkipTrack(-1)}
+                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
+                  title="Previous track"
+                  aria-label="Previous track"
+                >
+                  <SkipBack className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleJump(-10)}
+                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
+                  title="Rewind 10 seconds"
+                  aria-label="Rewind 10 seconds"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => togglePlayTrack(currentTrack)}
+                  className="w-11 h-11 rounded-full flex items-center justify-center bg-[#0F766E] text-white shadow-md hover:scale-105 transition-transform cursor-pointer"
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                >
+                  {isPlaying ? (
+                    <Pause className="w-5 h-5" />
+                  ) : (
+                    <Play className="w-5 h-5 ml-0.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleJump(10)}
+                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
+                  title="Forward 10 seconds"
+                  aria-label="Forward 10 seconds"
+                >
+                  <RotateCw className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSkipTrack(1)}
+                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
+                  title="Next track"
+                  aria-label="Next track"
+                >
+                  <SkipForward className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsRepeat((prev) => !prev)}
+                  className={`p-2 rounded-full transition-colors cursor-pointer ${
+                    isRepeat
+                      ? 'bg-[#FF5B00]/15 text-[#FF5B00]'
+                      : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#64748B] dark:text-[#94A3B8]'
+                  }`}
+                  title={isRepeat ? 'Repeat ON' : 'Repeat OFF'}
+                  aria-label="Toggle repeat song"
+                >
+                  <Repeat className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => togglePlayTrack(currentTrack)}
-              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-[#0F766E] text-white cursor-pointer"
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-            >
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-            </button>
+
+            {/* Track Progress / Seek Slider */}
+            <div className="flex items-center gap-3 text-xs font-mono text-[#526066] dark:text-[#94A3B8]">
+              <span className="w-10 text-right">{formatSeconds(currentTime)}</span>
+              <input
+                type="range"
+                min={0}
+                max={totalDuration > 0 ? totalDuration : 100}
+                step={1}
+                value={currentTime}
+                onChange={(e) => handleSeek(Number(e.target.value))}
+                className="flex-1 h-1.5 accent-[#FF5B00] cursor-pointer"
+                aria-label="Seek song position"
+              />
+              <span className="w-10">
+                {totalDuration > 0 ? formatSeconds(totalDuration) : currentTrack.duration}
+              </span>
+            </div>
           </div>
         )}
 
