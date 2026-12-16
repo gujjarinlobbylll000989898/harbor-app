@@ -74,6 +74,7 @@ export function SoundsView({ account }: SoundsViewProps) {
   const [query, setQuery] = useState('');
   const [tracks, setTracks] = useState<MusicTrack[]>(DEFAULT_TRACKS);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchMessage, setSearchMessage] = useState<string | null>(null);
   const [activeTrack, setActiveTrack] = useState<MusicTrack | null>(null);
   const [activeAmbient, setActiveAmbient] = useState<AmbientSound | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -185,7 +186,6 @@ export function SoundsView({ account }: SoundsViewProps) {
     [playTrack]
   );
 
-  // Initialize hidden YouTube IFrame API
   useEffect(() => {
     const win = window as unknown as Record<string, unknown>;
     const initPlayer = () => {
@@ -225,7 +225,6 @@ export function SoundsView({ account }: SoundsViewProps) {
     }
   }, [handleSkipTrack]);
 
-  // Poll YouTube progress
   useEffect(() => {
     if (!activeTrack || !isPlaying) return;
     const interval = window.setInterval(() => {
@@ -270,7 +269,6 @@ export function SoundsView({ account }: SoundsViewProps) {
     }
   }, [activeAmbient, activeTrack, isPlaying, playTrack, startAmbientAudio, stopAmbientAudio]);
 
-  // Broadcast live audio state to Floating Mini-Player Pill in App.tsx
   useEffect(() => {
     const title = activeTrack ? activeTrack.title : activeAmbient ? activeAmbient.label : null;
     const artist = activeTrack ? activeTrack.artist : activeAmbient ? activeAmbient.subtitle : null;
@@ -281,7 +279,6 @@ export function SoundsView({ account }: SoundsViewProps) {
     );
   }, [activeTrack, activeAmbient, isPlaying, account]);
 
-  // Listen for Mini-Player Pill commands from App.tsx
   useEffect(() => {
     const onCmd = (event: Event) => {
       const cmd = (event as CustomEvent<'toggle' | 'next'>).detail;
@@ -309,22 +306,38 @@ export function SoundsView({ account }: SoundsViewProps) {
     const q = searchQuery.trim();
     if (!q) return;
     setIsSearching(true);
+    setSearchMessage(null);
     try {
       const res = await fetch(`/api/music?q=${encodeURIComponent(q)}`);
       const json = await res.json();
-      const items = Array.isArray(json['tracks']) ? json['tracks'] : [];
-      if (items.length > 0) {
-        const mapped: MusicTrack[] = Array.from(items, (item: Record<string, string>) => ({
-          trackKey: item['videoId'] || item['id'] || '',
-          title: item['title'] || 'Untitled Track',
-          artist: item['artist'] || 'YouTube Audio',
-          thumbnail: item['thumbnail'] || 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg',
-          durationText: item['duration'],
-        })).filter((t) => Boolean(t.trackKey));
-        if (mapped.length > 0) setTracks(mapped);
+      const rawList =
+        (Array.isArray(json['tracks']) && json['tracks']) ||
+        (Array.isArray(json['results']) && json['results']) ||
+        (Array.isArray(json['items']) && json['items']) ||
+        (Array.isArray(json['data']) && json['data']) ||
+        (Array.isArray(json) ? json : []);
+
+      const mapped: MusicTrack[] = Array.from(rawList, (item: Record<string, string>) => {
+        const vid = item['videoId'] || item['id'] || item['trackKey'] || '';
+        return {
+          trackKey: vid,
+          title: item['title'] || item['name'] || 'Untitled Track',
+          artist: item['artist'] || item['channel'] || item['author'] || 'YouTube Audio',
+          thumbnail:
+            item['thumbnail'] ||
+            item['artworkUrl'] ||
+            (vid ? `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` : 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg'),
+          durationText: item['duration'] || item['durationText'],
+        };
+      }).filter((t) => Boolean(t.trackKey));
+
+      if (mapped.length > 0) {
+        setTracks(mapped);
+      } else {
+        setSearchMessage('Koi matching song nahi mila — koi aur keyword try karo.');
       }
     } catch {
-      // Keep current tracks on network error
+      setSearchMessage('Search load nahi ho paya — thodi der mein dubara try karo.');
     } finally {
       setIsSearching(false);
     }
@@ -343,10 +356,8 @@ export function SoundsView({ account }: SoundsViewProps) {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {/* Hidden 1x1 audio-only YouTube player */}
       <div id="harbor-yt-audio-box" className="fixed bottom-0 right-0 w-px h-px opacity-0 pointer-events-none overflow-hidden" />
 
-      {/* Aesthetic Now Playing Deck */}
       <div className="harbor-surface rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 bg-gradient-to-br from-orange-50/70 via-white to-violet-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FF5B00] to-[#7C3AED] flex items-center justify-center text-white shadow-md overflow-hidden shrink-0">
@@ -370,7 +381,6 @@ export function SoundsView({ account }: SoundsViewProps) {
           </div>
         </div>
 
-        {/* Progress / Seek Bar (for music tracks) */}
         {activeTrack && (
           <div className="space-y-1.5">
             <input
@@ -388,7 +398,6 @@ export function SoundsView({ account }: SoundsViewProps) {
           </div>
         )}
 
-        {/* Controls */}
         <div className="flex items-center justify-center sm:justify-between flex-wrap gap-3">
           <div className="flex items-center gap-2">
             <button
@@ -413,146 +422,4 @@ export function SoundsView({ account }: SoundsViewProps) {
               className="w-12 h-12 rounded-2xl bg-[#FF5B00] hover:bg-[#e55200] text-white flex items-center justify-center shadow-lg shadow-orange-500/25 transition-all"
               title={isPlaying ? 'Pause' : 'Play'}
             >
-              {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleJump(10)}
-              className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-              title="Forward 10s"
-            >
-              <RotateCw className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSkipTrack(1)}
-              className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-              title="Next Track"
-            >
-              <SkipForward className="w-4 h-4" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsRepeat((r) => !r)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold border transition-all ${
-              isRepeat
-                ? 'bg-[#FF5B00] text-white border-[#FF5B00] shadow-sm'
-                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            <Repeat className="w-3.5 h-3.5" />
-            <span>{isRepeat ? 'Repeat On' : 'Repeat Off'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Ambient Soundscapes */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {Array.from(AMBIENT_SOUNDS, (sound) => {
-          const IconComp = sound.icon;
-          const active = activeAmbient?.ambientKey === sound.ambientKey && isPlaying;
-          return (
-            <button
-              key={sound.ambientKey}
-              type="button"
-              onClick={() => handleSelectAmbient(sound)}
-              className={`p-4 rounded-3xl border text-left transition-all ${
-                active
-                  ? `bg-gradient-to-br ${sound.colorClass} text-white border-transparent shadow-lg`
-                  : 'harbor-surface border-slate-200/80 dark:border-slate-800/80 hover:border-[#FF5B00]/50'
-              }`}
-            >
-              <IconComp className={`w-5 h-5 mb-2 ${active ? 'text-white' : 'text-[#FF5B00]'}`} />
-              <div className="font-bold text-sm">{sound.label}</div>
-              <div className={`text-[11px] mt-0.5 ${active ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'}`}>
-                {sound.subtitle}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Full Song Search */}
-      <div className="harbor-surface rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSearch(query);
-          }}
-          className="flex gap-2"
-        >
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.currentTarget.value)}
-              placeholder="Search Hindi, Punjabi, English ya Lofi songs..."
-              className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#FF5B00]/40"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={isSearching}
-            className="px-5 py-3 rounded-2xl bg-[#FF5B00] hover:bg-[#e55200] text-white font-bold text-sm shadow-sm transition-all disabled:opacity-60"
-          >
-            {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}
-          </button>
-        </form>
-
-        <div className="flex flex-wrap gap-2">
-          {Array.from(QUICK_TAGS, (tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => {
-                setQuery(tag);
-                handleSearch(tag);
-              }}
-              className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-orange-50 hover:text-[#FF5B00] transition-colors"
-            >
-              {tag}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          {Array.from(tracks, (track) => {
-            const isCurrent = activeTrack?.trackKey === track.trackKey;
-            return (
-              <button
-                key={track.trackKey}
-                type="button"
-                onClick={() => playTrack(track)}
-                className={`flex items-center gap-3 p-3 rounded-2xl border text-left transition-all ${
-                  isCurrent
-                    ? 'bg-orange-50/80 dark:bg-orange-950/30 border-[#FF5B00]'
-                    : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60 hover:border-[#FF5B00]/50'
-                }`}
-              >
-                <img
-                  src={track.thumbnail}
-                  alt={track.title}
-                  className="w-12 h-12 rounded-xl object-cover shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                    {track.title}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                    {track.artist}
-                  </p>
-                </div>
-                <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-[#FF5B00] shadow-sm shrink-0">
-                  {isCurrent && isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Music2 className="w-3.5 h-3.5" />}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
+              {isPlaying ? <Pause className="
