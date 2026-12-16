@@ -1,36 +1,10 @@
-import React from 'react';
-import {
-  BookOpen,
-  Compass,
-  Headphones,
-  HeartHandshake,
-  LogOut,
-  MessageCircle,
-  Moon,
-  Smile,
-  Sun,
-  Timer,
-  Wind,
-} from 'lucide-react';
 import type { AppTab, StudentAccount, ThemeMode } from '../types';
+import {
+  BookOpen, Compass, Headphones, HeartHandshake, LogOut,
+  MessageCircle, Moon, Pin, Smile, Sun, Timer, Wind,
+} from 'lucide-react';
 
-export interface NavItem {
-  id: AppTab;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-export const PRIMARY_NAV_ITEMS: NavItem[] = [
-  { id: 'chat', label: 'Chat', icon: MessageCircle },
-  { id: 'breathe', label: 'Breathe', icon: Wind },
-  { id: 'mood', label: 'Mood', icon: Smile },
-  { id: 'focus', label: 'Focus', icon: Timer },
-  { id: 'journal', label: 'Journal', icon: BookOpen },
-  { id: 'sounds', label: 'Sounds', icon: Headphones },
-  { id: 'resources', label: 'Resources', icon: Compass },
-];
-
-interface NavigationProps {
+interface DesktopSidebarProps {
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
   account: StudentAccount;
@@ -39,187 +13,125 @@ interface NavigationProps {
   onSignOut: () => void;
 }
 
-export const DesktopSidebar: React.FC<NavigationProps> = ({
-  activeTab,
-  onSelectTab,
-  account,
-  theme,
-  onToggleTheme,
-  onSignOut,
-}) => {
-  return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-black/8 dark:border-white/8 bg-[#F6F2EA]/85 dark:bg-[#0D131F]/80 backdrop-blur-xl px-4 py-6">
-      {/* Brand Wordmark */}
-      <div className="px-3 pb-6 border-b border-black/8 dark:border-white/8">
-        <span className="font-display text-3xl tracking-tight text-[#182226] dark:text-[#ECF2F7] block">
-          Harbor
-        </span>
-        <div className="mt-2 text-xs text-[#526066] dark:text-[#94A3B8] flex items-center gap-1.5">
-          <span>Signed in as</span>
-          <span className="font-mono font-medium text-[#0F766E] dark:text-[#2DD4BF]">
-            {account.anonymousId}
-          </span>
-        </div>
-      </div>
-
-      {/* Primary Navigation */}
-      <nav aria-label="Wellbeing navigation" className="flex-1 mt-5 space-y-1 overflow-y-auto">
-        {PRIMARY_NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectTab(item.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap cursor-pointer ${
-                isActive
-                  ? 'bg-[#0F766E] text-white dark:bg-[#2DD4BF]/15 dark:text-[#2DD4BF] shadow-xs'
-                  : 'text-[#475569] dark:text-[#94A3B8] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#182226] dark:hover:text-[#ECF2F7]'
-              }`}
-            >
-              <Icon className="w-[18px] h-[18px] shrink-0" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-
-        <div className="pt-4 mt-4 border-t border-black/8 dark:border-white/8">
-          <button
-            type="button"
-            onClick={() => onSelectTab('mentor')}
-            aria-current={activeTab === 'mentor' ? 'page' : undefined}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'mentor'
-                ? 'bg-[#D97706] text-white dark:bg-[#F59E0B]/15 dark:text-[#F59E0B]'
-                : 'text-[#92400E] dark:text-[#FBBF24] hover:bg-[#F59E0B]/10'
-            }`}
-          >
-            <HeartHandshake className="w-[18px] h-[18px] shrink-0" />
-            <span>Mentor Handoff</span>
-          </button>
-        </div>
-      </nav>
-
-      {/* Footer Controls */}
-      <div className="pt-4 mt-4 border-t border-black/8 dark:border-white/8 space-y-1.5">
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#182226] dark:hover:text-[#ECF2F7] transition-colors cursor-pointer"
-        >
-          <span className="flex items-center gap-2.5">
-            {theme === 'dark' ? (
-              <Sun className="w-4 h-4 text-[#F59E0B]" />
-            ) : (
-              <Moon className="w-4 h-4 text-[#0F766E]" />
-            )}
-            <span>{theme === 'dark' ? 'Warm Paper' : 'Midnight Aurora'}</span>
-          </span>
-          <span className="text-[11px] opacity-70">{theme === 'dark' ? 'Light' : 'Dark'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-[#64748B] dark:text-[#94A3B8] hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300 transition-colors cursor-pointer"
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          <span>Sign Out</span>
-        </button>
-      </div>
-    </aside>
-  );
-};
-
-export const MobileHeader: React.FC<{
+interface MobileHeaderProps {
   account: StudentAccount;
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenMentor: () => void;
   onSignOut: () => void;
   activeTab: AppTab;
-}> = ({ account, theme, onToggleTheme, onOpenMentor, onSignOut, activeTab }) => {
+}
+
+interface MobilePillDockProps {
+  activeTab: AppTab;
+  onSelectTab: (tab: AppTab) => void;
+}
+
+const NAV_ITEMS: { tabKey: AppTab; label: string; icon: typeof MessageCircle }[] = [
+  { tabKey: 'chat', label: 'Chat', icon: MessageCircle },
+  { tabKey: 'notice', label: 'Notice Board', icon: Pin },
+  { tabKey: 'breathe', label: 'Breathe', icon: Wind },
+  { tabKey: 'mood', label: 'Mood', icon: Smile },
+  { tabKey: 'focus', label: 'Focus', icon: Timer },
+  { tabKey: 'journal', label: 'Journal', icon: BookOpen },
+  { tabKey: 'sounds', label: 'Sounds', icon: Headphones },
+  { tabKey: 'resources', label: 'Resources', icon: Compass },
+];
+
+export function DesktopSidebar({ activeTab, onSelectTab, account, theme, onToggleTheme, onSignOut }: DesktopSidebarProps) {
   return (
-    <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between gap-4 bg-[#FAF7F2]/90 dark:bg-[#0B0F17]/90 backdrop-blur-md border-b border-black/8 dark:border-white/8">
-      <div className="flex items-baseline gap-2.5 min-w-0">
-        <span className="font-display text-2xl tracking-tight text-[#182226] dark:text-[#ECF2F7] whitespace-nowrap shrink-0">
-          Harbor
-        </span>
-        <span className="text-xs font-mono text-[#0F766E] dark:text-[#2DD4BF] truncate">
-          {account.anonymousId}
-        </span>
+    <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-[#0B1120]/90 backdrop-blur-xl px-4 py-6 justify-between">
+      <div className="space-y-6">
+        <div className="px-2">
+          <div className="font-display">Harbor</div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Signed in as <span className="font-semibold text-[#FF5B00]">{account.anonymousId}</span>
+          </p>
+        </div>
+
+        <div className="border-t border-slate-200/70 dark:border-slate-800/80 pt-4 space-y-1">
+          {Array.from(NAV_ITEMS, (item) => {
+            const IconComp = item.icon;
+            const active = activeTab === item.tabKey;
+            return (
+              <button
+                key={item.tabKey}
+                type="button"
+                onClick={() => onSelectTab(item.tabKey)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all ${
+                  active
+                    ? 'bg-gradient-to-r from-[#FF5B00] to-[#FF7A2F] text-white shadow-md shadow-orange-500/20'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <IconComp className="w-4 h-4 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="border-t border-slate-200/70 dark:border-slate-800/80 pt-4">
+          <button
+            type="button"
+            onClick={() => onSelectTab('mentor')}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all ${
+              activeTab === 'mentor'
+                ? 'bg-gradient-to-r from-[#FF5B00] to-[#FF7A2F] text-white shadow-md'
+                : 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30'
+            }`}
+          >
+            <HeartHandshake className="w-4 h-4 shrink-0" />
+            <span>Mentor Handoff</span>
+          </button>
+        </div>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          onClick={onOpenMentor}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-            activeTab === 'mentor'
-              ? 'bg-[#D97706] text-white dark:bg-[#F59E0B] dark:text-[#0B0F17]'
-              : 'text-[#92400E] dark:text-[#FBBF24] hover:bg-[#F59E0B]/10'
-          }`}
-        >
-          Mentor
+      <div className="border-t border-slate-200/70 dark:border-slate-800/80 pt-4 space-y-1">
+        <button type="button" onClick={onToggleTheme} className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/70">
+          <span className="inline-flex items-center gap-3">
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-500" />}
+            <span>{theme === 'dark' ? 'Warm Paper' : 'Midnight Aurora'}</span>
+          </span>
+          <span className="text-xs text-slate-400">{theme === 'dark' ? 'Light' : 'Dark'}</span>
         </button>
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label="Toggle color theme"
-          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#475569] dark:text-[#CBD5E1] hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
-        >
-          {theme === 'dark' ? (
-            <Sun className="w-4 h-4 text-[#F59E0B]" />
-          ) : (
-            <Moon className="w-4 h-4 text-[#0F766E]" />
-          )}
+        <button type="button" onClick={onSignOut} className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-600">
+          <LogOut className="w-4 h-4" /><span>Sign Out</span>
         </button>
-        <button
-          type="button"
-          onClick={onSignOut}
-          aria-label="Sign out"
-          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#64748B] hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
-        >
-          <LogOut className="w-4 h-4" />
-        </button>
+      </div>
+    </aside>
+  );
+}
+
+export function MobileHeader({ account, theme, onToggleTheme, onOpenMentor, onSignOut }: MobileHeaderProps) {
+  return (
+    <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/85 dark:bg-[#0B1120]/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80">
+      <div>
+        <span className="font-display text-2xl font-extrabold bg-gradient-to-r from-[#FF5B00] to-[#7C3AED] bg-clip-text text-transparent">Harbor</span>
+        <span className="ml-2 text-[11px] font-semibold text-slate-500">{account.anonymousId}</span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <button type="button" onClick={onOpenMentor} className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400" title="Mentor Handoff"><HeartHandshake className="w-4 h-4" /></button>
+        <button type="button" onClick={onToggleTheme} className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Toggle Theme">{theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
+        <button type="button" onClick={onSignOut} className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="Sign Out"><LogOut className="w-4 h-4" /></button>
       </div>
     </header>
   );
-};
+}
 
-export const MobilePillDock: React.FC<{
-  activeTab: AppTab;
-  onSelectTab: (tab: AppTab) => void;
-}> = ({ activeTab, onSelectTab }) => {
+export function MobilePillDock({ activeTab, onSelectTab }: MobilePillDockProps) {
   return (
-    <nav
-      aria-label="Mobile navigation dock"
-      className="lg:hidden fixed bottom-3 left-3 right-3 z-40 flex justify-center pointer-events-none"
-    >
-      <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar rounded-full harbor-surface px-2 py-1.5 shadow-xl shadow-black/15 dark:shadow-black/50 flex items-center gap-1">
-        {PRIMARY_NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectTab(item.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`min-h-[40px] px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                isActive
-                  ? 'bg-[#0F766E] text-white dark:bg-[#2DD4BF] dark:text-[#061217]'
-                  : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#182226] dark:hover:text-white'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
+    <nav className="lg:hidden fixed bottom-3 left-3 right-3 z-30 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-xl px-2 py-1.5 flex items-center gap-1 overflow-x-auto">
+      {Array.from(NAV_ITEMS, (item) => {
+        const IconComp = item.icon;
+        const active = activeTab === item.tabKey;
+        return (
+          <button key={item.tabKey} type="button" onClick={() => onSelectTab(item.tabKey)} className={`flex-1 min-w-[60px] flex flex-col items-center gap-0.5 py-1.5 px-2 rounded-xl text-[10px] font-bold transition-all ${active ? 'bg-[#FF5B00] text-white' : 'text-slate-500 dark:text-slate-400'}`}>
+            <IconComp className="w-4 h-4" />
+            <span className="truncate">{item.label}</span>
+          </button>
+        );
+      })}
     </nav>
   );
-};
+}
