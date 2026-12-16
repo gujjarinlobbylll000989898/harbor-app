@@ -1,6 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
-
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
@@ -8,19 +7,17 @@
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     scroll-behavior: smooth;
   }
-
   .font-display {
     font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
     font-weight: 700;
     letter-spacing: -0.025em;
   }
-
   .font-mono {
     font-family: 'JetBrains Mono', monospace;
   }
 }
 
-/* Sidebar "Harbor" Brand Name: Larger, Extra-Bold & Colorful Gradient */
+/* Sidebar "Harbor" Brand Name: Extra-Bold Gradient */
 aside .font-display {
   font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif !important;
   font-size: 2.35rem !important;
@@ -32,79 +29,91 @@ aside .font-display {
   -webkit-text-fill-color: transparent;
 }
 
-/* Klook-Inspired Crisp Bright Canvas */
+/* Animated Aurora Mesh Canvas */
+@keyframes harborAuroraShift {
+  0%, 100% { background-position: 0% 50%, 100% 0%, 50% 100%; }
+  50% { background-position: 20% 25%, 80% 35%, 35% 80%; }
+}
+
 .harbor-canvas {
   background-color: #f8fafc;
   background-image:
-    radial-gradient(at 8% 6%, rgba(255, 91, 0, 0.08) 0px, transparent 40%),
-    radial-gradient(at 92% 8%, rgba(124, 58, 237, 0.08) 0px, transparent 40%),
-    radial-gradient(at 88% 90%, rgba(16, 185, 129, 0.07) 0px, transparent 42%);
+    radial-gradient(at 8% 6%, rgba(255, 91, 0, 0.11) 0px, transparent 42%),
+    radial-gradient(at 92% 8%, rgba(124, 58, 237, 0.11) 0px, transparent 42%),
+    radial-gradient(at 85% 92%, rgba(16, 185, 129, 0.09) 0px, transparent 44%);
+  background-size: 130% 130%;
+  animation: harborAuroraShift 16s ease-in-out infinite;
   background-attachment: fixed;
 }
 
 .dark .harbor-canvas {
-  background-color: #090d1a;
+  background-color: #070b14;
   background-image:
-    radial-gradient(at 10% 10%, rgba(255, 91, 0, 0.18) 0px, transparent 48%),
-    radial-gradient(at 90% 14%, rgba(139, 92, 246, 0.24) 0px, transparent 48%),
-    radial-gradient(at 82% 86%, rgba(16, 185, 129, 0.18) 0px, transparent 50%),
-    linear-gradient(145deg, #090d1a 0%, #0f172a 100%);
+    radial-gradient(at 10% 10%, rgba(255, 91, 0, 0.22) 0px, transparent 48%),
+    radial-gradient(at 90% 14%, rgba(139, 92, 246, 0.28) 0px, transparent 48%),
+    radial-gradient(at 82% 86%, rgba(16, 185, 129, 0.20) 0px, transparent 50%),
+    linear-gradient(145deg, #070b14 0%, #0f172a 100%);
   background-attachment: fixed;
 }
 
-/* Crisp White Cards */
+/* Frosted Glass Cards & Subtle Inner Reflection */
 .harbor-surface {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(226, 232, 240, 0.85);
   box-shadow:
-    0 8px 24px -10px rgba(15, 23, 42, 0.08),
-    0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    0 12px 32px -12px rgba(15, 23, 42, 0.09),
+    0 2px 6px -2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .dark .harbor-surface {
-  background: rgba(17, 24, 39, 0.86);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 16px 38px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .harbor-surface-subtle {
-  background: #f1f5f9;
+  background: rgba(241, 245, 249, 0.85);
   border: 1px solid #e2e8f0;
 }
 
 .dark .harbor-surface-subtle {
-  background: rgba(30, 41, 59, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(30, 41, 59, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-/* Turn all muted dark-teal buttons & badges into Klook Coral-Orange */
+/* Staggered Card Entrance */
+@keyframes harborFadeUp {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+main button.harbor-surface {
+  animation: harborFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Mini-Player Equalizer Wave Bars */
+@keyframes harborWave {
+  0%, 100% { height: 28%; }
+  50% { height: 95%; }
+}
+
+.harbor-wave-bar {
+  animation: harborWave 0.9s ease-in-out infinite;
+}
+
+/* Coral-Orange Brand Accent Overrides */
 .bg-\[\#0F766E\] {
   background: linear-gradient(135deg, #ff5b00 0%, #ff7a2f 100%) !important;
   border-color: #ff5b00 !important;
   color: #ffffff !important;
+  box-shadow: 0 8px 20px -6px rgba(255, 91, 0, 0.45);
 }
-
-.text-\[\#0F766E\] {
-  color: #ff5b00 !important;
-}
-
-.border-\[\#0F766E\] {
-  border-color: #ff5b00 !important;
-}
-
-/* Clean custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 91, 0, 0.35);
-  border-radius: 9999px;
-}
+.text-\[\#0F766E\] { color: #ff5b00 !important; }
+.border-\[\#0F766E\] { border-color: #ff5b00 !important; }
