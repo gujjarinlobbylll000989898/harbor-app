@@ -1,201 +1,210 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { StudentAccount } from '../types';
 import {
   CloudRain,
-  Waves,
-  Wind,
-  Play,
-  Pause,
-  Volume2,
-  Search,
-  Music,
+  Flame,
+  Headphones,
   Loader2,
-  SkipBack,
-  SkipForward,
+  Music2,
+  Pause,
+  Play,
   Repeat,
   RotateCcw,
   RotateCw,
+  Search,
+  SkipBack,
+  SkipForward,
+  Trees,
+  Waves,
 } from 'lucide-react';
 
-type AmbientId = 'rain' | 'ocean' | 'hum';
-
-interface AmbientTrack {
-  ambientKey: AmbientId;
-  title: string;
-  subtitle: string;
-  icon: React.FC<{ className?: string }>;
-  accent: string;
+interface SoundsViewProps {
+  account: StudentAccount;
 }
 
-interface AudioTrack {
-  videoKey: string;
+interface MusicTrack {
+  trackKey: string;
   title: string;
   artist: string;
-  duration: string;
-  artworkUrl: string;
+  thumbnail: string;
+  durationText?: string;
 }
 
-interface YTPlayerInstance {
-  loadVideoById: (videoKey: string) => void;
-  playVideo: () => void;
-  pauseVideo: () => void;
-  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
-  getCurrentTime: () => number;
-  getDuration: () => number;
-  destroy: () => void;
+interface AmbientSound {
+  ambientKey: 'rain' | 'ocean' | 'forest' | 'fire';
+  label: string;
+  subtitle: string;
+  colorClass: string;
+  icon: typeof CloudRain;
 }
 
-declare global {
-  interface Window {
-    YT?: {
-      Player: new (
-        elementId: string,
-        options: {
-          height: string;
-          width: string;
-          videoId?: string;
-          playerVars?: Record<string, number | string>;
-          events?: {
-            onReady?: () => void;
-            onStateChange?: (event: { data: number }) => void;
-          };
-        }
-      ) => YTPlayerInstance;
-    };
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
-const AMBIENT_TRACKS: AmbientTrack[] = [
-  {
-    ambientKey: 'rain',
-    title: 'Gentle Rain',
-    subtitle: 'Soft filtered rainfall for deep focus',
-    icon: CloudRain,
-    accent: 'from-sky-500/20 to-cyan-500/20 text-sky-600 dark:text-sky-300',
-  },
-  {
-    ambientKey: 'ocean',
-    title: 'Slow Ocean',
-    subtitle: 'Warm rolling waves to settle your breath',
-    icon: Waves,
-    accent: 'from-teal-500/20 to-emerald-500/20 text-teal-600 dark:text-teal-300',
-  },
-  {
-    ambientKey: 'hum',
-    title: 'Warm Sanctuary Hum',
-    subtitle: 'Low harmonic drone for quiet study',
-    icon: Wind,
-    accent: 'from-violet-500/20 to-fuchsia-500/20 text-violet-600 dark:text-violet-300',
-  },
+const AMBIENT_SOUNDS: AmbientSound[] = [
+  { ambientKey: 'rain', label: 'Soft Rain', subtitle: 'Steady monsoon drops', colorClass: 'from-sky-500 to-cyan-500', icon: CloudRain },
+  { ambientKey: 'ocean', label: 'Ocean Waves', subtitle: 'Slow coastal tide', colorClass: 'from-blue-600 to-indigo-500', icon: Waves },
+  { ambientKey: 'forest', label: 'Forest Breeze', subtitle: 'Calm night air', colorClass: 'from-emerald-500 to-teal-500', icon: Trees },
+  { ambientKey: 'fire', label: 'Warm Fireplace', subtitle: 'Cozy study crackle', colorClass: 'from-orange-500 to-amber-500', icon: Flame },
 ];
 
-const QUICK_QUERIES = [
-  'Lofi Chill Beats',
-  'Arijit Singh Songs',
-  'Karan Aujla',
-  'Diljit Dosanjh',
-  'Ambient Study Piano',
-  'Hindi Acoustic',
+const QUICK_TAGS = ['Lofi Study Beats', 'Hindi Lofi Calm', 'Punjabi Chill', 'Bollywood Acoustic', 'Piano Sleep'];
+
+const DEFAULT_TRACKS: MusicTrack[] = [
+  {
+    trackKey: 'jfKfPfyJRdk',
+    title: 'Lofi Hip Hop Radio - Beats to Relax/Study',
+    artist: 'Lofi Girl',
+    thumbnail: 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg',
+    durationText: 'LIVE',
+  },
+  {
+    trackKey: '5qap5aO4i9A',
+    title: 'Chill Study Beats & Midnight Focus',
+    artist: 'Harbor Calm',
+    thumbnail: 'https://i.ytimg.com/vi/5qap5aO4i9A/hqdefault.jpg',
+  },
 ];
 
 function formatSeconds(sec: number): string {
-  if (!sec || !Number.isFinite(sec) || sec < 0) return '0:00';
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
-  return `${m}:${s.toString().padStart(2, '0')}`;
+  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export const SoundsView: React.FC = () => {
-  const [activeAmbient, setActiveAmbient] = useState<AmbientId | null>(null);
-  const [ambientVolume, setAmbientVolume] = useState<number>(0.45);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const gainNodeRef = useRef<GainNode | null>(null);
-  const activeNodesRef = useRef<AudioNode[]>([]);
-
-  const [query, setQuery] = useState('Lofi Chill Beats');
-  const [tracks, setTracks] = useState<AudioTrack[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
-
-  const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
+export function SoundsView({ account }: SoundsViewProps) {
+  const [query, setQuery] = useState('');
+  const [tracks, setTracks] = useState<MusicTrack[]>(DEFAULT_TRACKS);
+  const [isSearching, setIsSearching] = useState(false);
+  const [activeTrack, setActiveTrack] = useState<MusicTrack | null>(null);
+  const [activeAmbient, setActiveAmbient] = useState<AmbientSound | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isRepeat, setIsRepeat] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [totalDuration, setTotalDuration] = useState(0);
-  const [playerReady, setPlayerReady] = useState(false);
 
-  const ytPlayerRef = useRef<YTPlayerInstance | null>(null);
-  const isRepeatRef = useRef(isRepeat);
-  const tracksRef = useRef(tracks);
-  const currentTrackRef = useRef(currentTrack);
+  const ytPlayerRef = useRef<Record<string, (...args: unknown[]) => unknown> | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const ambientNodeRef = useRef<AudioNode | null>(null);
+  const isRepeatRef = useRef(false);
+  const activeTrackRef = useRef<MusicTrack | null>(null);
+  const tracksRef = useRef<MusicTrack[]>(DEFAULT_TRACKS);
 
   useEffect(() => {
     isRepeatRef.current = isRepeat;
   }, [isRepeat]);
 
   useEffect(() => {
+    activeTrackRef.current = activeTrack;
+  }, [activeTrack]);
+
+  useEffect(() => {
     tracksRef.current = tracks;
   }, [tracks]);
 
-  useEffect(() => {
-    currentTrackRef.current = currentTrack;
-  }, [currentTrack]);
+  const stopAmbientAudio = useCallback(() => {
+    if (ambientNodeRef.current) {
+      try {
+        ambientNodeRef.current.disconnect();
+      } catch {
+        // ignore
+      }
+      ambientNodeRef.current = null;
+    }
+  }, []);
 
-  const playTrackItem = (track: AudioTrack) => {
-    if (!ytPlayerRef.current || !playerReady) return;
-    setCurrentTrack(track);
-    setCurrentTime(0);
-    setTotalDuration(0);
-    ytPlayerRef.current.loadVideoById(track.videoKey);
-    ytPlayerRef.current.playVideo();
-    setIsPlaying(true);
-  };
+  const startAmbientAudio = useCallback(
+    (sound: AmbientSound) => {
+      stopAmbientAudio();
+      const AudioCtx = window.AudioContext || (window as unknown as Record<string, typeof AudioContext>)['webkitAudioContext'];
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume();
+      }
+      const bufferSize = ctx.sampleRate * 2;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const channel = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i += 1) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.02 * white) / 1.02;
+        channel[i] = lastOut * 3.2;
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
 
-  // Load hidden YouTube Audio-Only Player
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value =
+        sound.ambientKey === 'rain' ? 1200 : sound.ambientKey === 'ocean' ? 500 : sound.ambientKey === 'forest' ? 850 : 420;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.25;
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start();
+      ambientNodeRef.current = gain;
+    },
+    [stopAmbientAudio]
+  );
+
+  const playTrack = useCallback(
+    (track: MusicTrack) => {
+      stopAmbientAudio();
+      setActiveAmbient(null);
+      setActiveTrack(track);
+      setCurrentTime(0);
+      setTotalDuration(0);
+      setIsPlaying(true);
+
+      const player = ytPlayerRef.current;
+      if (player && typeof player['loadVideoById'] === 'function') {
+        player['loadVideoById'](track.trackKey);
+        if (typeof player['playVideo'] === 'function') {
+          player['playVideo']();
+        }
+      }
+    },
+    [stopAmbientAudio]
+  );
+
+  const handleSkipTrack = useCallback(
+    (direction: 1 | -1) => {
+      const list = tracksRef.current;
+      if (list.length === 0) return;
+      const current = activeTrackRef.current;
+      const idx = current ? list.findIndex((t) => t.trackKey === current.trackKey) : -1;
+      const nextIdx = idx === -1 ? 0 : (idx + direction + list.length) % list.length;
+      playTrack(list[nextIdx]);
+    },
+    [playTrack]
+  );
+
+  // Initialize hidden YouTube IFrame API
   useEffect(() => {
+    const win = window as unknown as Record<string, unknown>;
     const initPlayer = () => {
-      if (!window.YT?.Player || ytPlayerRef.current) return;
-      ytPlayerRef.current = new window.YT.Player('harbor-yt-audio-box', {
+      const YT = win['YT'] as Record<string, unknown> | undefined;
+      if (!YT || !YT['Player'] || ytPlayerRef.current) return;
+      const PlayerCtor = YT['Player'] as new (el: string, opts: Record<string, unknown>) => Record<string, (...args: unknown[]) => unknown>;
+      ytPlayerRef.current = new PlayerCtor('harbor-yt-audio-box', {
         height: '1',
         width: '1',
-        playerVars: {
-          autoplay: 0,
-          controls: 0,
-          playsinline: 1,
-        },
+        videoId: DEFAULT_TRACKS[0].trackKey,
+        playerVars: { autoplay: 0, controls: 0, playsinline: 1 },
         events: {
-          onReady: () => setPlayerReady(true),
-          onStateChange: (ev) => {
-            const stateCode = ev?.['data'];
-            if (stateCode === 1) {
-              setIsPlaying(true);
-              const dur = ytPlayerRef.current?.getDuration?.() || 0;
-              if (dur > 0) setTotalDuration(dur);
-            } else if (stateCode === 2) {
-              setIsPlaying(false);
-            } else if (stateCode === 0) {
-              // Song ended: repeat same song or auto-play next
+          onStateChange: (ev: Record<string, number>) => {
+            if (ev['data'] === 0) {
               if (isRepeatRef.current && ytPlayerRef.current) {
-                ytPlayerRef.current.seekTo(0, true);
-                ytPlayerRef.current.playVideo();
-                setCurrentTime(0);
-                setIsPlaying(true);
-              } else if (tracksRef.current.length > 0 && currentTrackRef.current && ytPlayerRef.current) {
-                const idx = tracksRef.current.findIndex(
-                  (t) => t.videoKey === currentTrackRef.current?.videoKey
-                );
-                const nextIdx = idx >= 0 ? (idx + 1) % tracksRef.current.length : 0;
-                const nextSong = tracksRef.current[nextIdx];
-                if (nextSong) {
-                  setCurrentTrack(nextSong);
-                  setCurrentTime(0);
-                  setTotalDuration(0);
-                  ytPlayerRef.current.loadVideoById(nextSong.videoKey);
-                  ytPlayerRef.current.playVideo();
-                  setIsPlaying(true);
-                }
+                ytPlayerRef.current['seekTo'](0, true);
+                ytPlayerRef.current['playVideo']();
               } else {
-                setIsPlaying(false);
+                handleSkipTrack(1);
               }
             }
           },
@@ -203,529 +212,347 @@ export const SoundsView: React.FC = () => {
       });
     };
 
-    if (window.YT?.Player) {
+    if (win['YT']) {
       initPlayer();
     } else {
-      window.onYouTubeIframeAPIReady = initPlayer;
-      if (!document.getElementById('yt-iframe-api-script')) {
+      win['onYouTubeIframeAPIReady'] = initPlayer;
+      if (!document.getElementById('harbor-yt-api-script')) {
         const tag = document.createElement('script');
-        tag.id = 'yt-iframe-api-script';
+        tag.id = 'harbor-yt-api-script';
         tag.src = 'https://www.youtube.com/iframe_api';
         document.body.appendChild(tag);
       }
     }
+  }, [handleSkipTrack]);
 
-    return () => {
-      if (ytPlayerRef.current) {
-        try {
-          ytPlayerRef.current.destroy();
-        } catch {
-          // Ignore
-        }
-        ytPlayerRef.current = null;
-      }
-    };
-  }, []);
-
-  // Poll progress bar every 500ms while playing
+  // Poll YouTube progress
   useEffect(() => {
-    if (!isPlaying) return;
-    const timer = window.setInterval(() => {
-      if (!ytPlayerRef.current) return;
-      const cur = ytPlayerRef.current.getCurrentTime?.() || 0;
-      const dur = ytPlayerRef.current.getDuration?.() || 0;
-      setCurrentTime(cur);
-      if (dur > 0) setTotalDuration(dur);
+    if (!activeTrack || !isPlaying) return;
+    const interval = window.setInterval(() => {
+      const player = ytPlayerRef.current;
+      if (!player) return;
+      if (typeof player['getCurrentTime'] === 'function') {
+        const cur = Number(player['getCurrentTime']()) || 0;
+        setCurrentTime(cur);
+      }
+      if (typeof player['getDuration'] === 'function') {
+        const dur = Number(player['getDuration']()) || 0;
+        if (dur > 0) setTotalDuration(dur);
+      }
     }, 500);
-    return () => window.clearInterval(timer);
-  }, [isPlaying]);
+    return () => window.clearInterval(interval);
+  }, [activeTrack, isPlaying]);
 
-  const stopAmbient = () => {
-    activeNodesRef.current.forEach((node) => {
-      try {
-        if ('stop' in node && typeof (node as AudioBufferSourceNode).stop === 'function') {
-          (node as AudioBufferSourceNode).stop();
-        }
-        node.disconnect();
-      } catch {
-        // Ignore cleanup errors
-      }
-    });
-    activeNodesRef.current = [];
-    setActiveAmbient(null);
-  };
-
-  const startAmbient = (ambientKey: AmbientId) => {
-    if (activeAmbient === ambientKey) {
-      stopAmbient();
-      return;
-    }
-    stopAmbient();
-
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!audioCtxRef.current) {
-      audioCtxRef.current = new AudioCtx();
-    }
-    const ctx = audioCtxRef.current;
-    if (ctx.state === 'suspended') {
-      ctx.resume();
-    }
-
-    const masterGain = ctx.createGain();
-    masterGain.gain.value = ambientVolume;
-    masterGain.connect(ctx.destination);
-    gainNodeRef.current = masterGain;
-
-    if (ambientKey === 'rain' || ambientKey === 'ocean') {
-      const bufferSize = ctx.sampleRate * 3;
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const channelData = buffer.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        lastOut = (lastOut + 0.02 * white) / 1.02;
-        channelData[i] = lastOut * 3.2;
-      }
-
-      const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-      noise.loop = true;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = ambientKey === 'rain' ? 'bandpass' : 'lowpass';
-      filter.frequency.value = ambientKey === 'rain' ? 950 : 380;
-      filter.Q.value = ambientKey === 'rain' ? 0.7 : 1.0;
-
-      if (ambientKey === 'ocean') {
-        const lfo = ctx.createOscillator();
-        const lfoGain = ctx.createGain();
-        lfo.frequency.value = 0.12;
-        lfoGain.gain.value = 220;
-        lfo.connect(lfoGain);
-        lfoGain.connect(filter.frequency);
-        lfo.start();
-        activeNodesRef.current.push(lfo, lfoGain);
-      }
-
-      noise.connect(filter);
-      filter.connect(masterGain);
-      noise.start();
-      activeNodesRef.current.push(noise, filter, masterGain);
-    } else {
-      const freqs = [110, 164.81, 220];
-      freqs.forEach((f) => {
-        const osc = ctx.createOscillator();
-        const oscGain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = f;
-        oscGain.gain.value = 0.12;
-        osc.connect(oscGain);
-        oscGain.connect(masterGain);
-        osc.start();
-        activeNodesRef.current.push(osc, oscGain);
-      });
-      activeNodesRef.current.push(masterGain);
-    }
-
-    setActiveAmbient(ambientKey);
-  };
-
-  useEffect(() => {
-    if (gainNodeRef.current) {
-      gainNodeRef.current.gain.value = ambientVolume;
-    }
-  }, [ambientVolume]);
-
-  useEffect(() => {
-    return () => {
-      stopAmbient();
-    };
-  }, []);
-
-  const searchMusic = async (term: string) => {
-    const clean = term.trim();
-    if (!clean) return;
-    setLoading(true);
-    setSearchError(null);
-
-    try {
-      const res = await fetch(`/api/music?q=${encodeURIComponent(clean)}`);
-      if (!res.ok) throw new Error('Search failed');
-      const json = await res.json();
-      const found: AudioTrack[] = Array.isArray(json?.['tracks']) ? json['tracks'] : [];
-      if (found.length === 0) {
-        setSearchError('No songs found. Try another keyword.');
-      }
-      setTracks(found);
-    } catch {
-      setSearchError('Could not load songs right now. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    searchMusic('Lofi Chill Beats');
-  }, []);
-
-  const togglePlayTrack = (track: AudioTrack) => {
-    if (!ytPlayerRef.current || !playerReady) return;
-
-    if (currentTrack?.videoKey === track.videoKey) {
+  const handleTogglePlay = useCallback(() => {
+    if (activeAmbient) {
       if (isPlaying) {
-        ytPlayerRef.current.pauseVideo();
+        stopAmbientAudio();
         setIsPlaying(false);
       } else {
-        ytPlayerRef.current.playVideo();
+        startAmbientAudio(activeAmbient);
         setIsPlaying(true);
       }
       return;
     }
 
-    playTrackItem(track);
+    const player = ytPlayerRef.current;
+    if (!activeTrack) {
+      if (tracksRef.current.length > 0) playTrack(tracksRef.current[0]);
+      return;
+    }
+
+    if (isPlaying) {
+      if (player && typeof player['pauseVideo'] === 'function') player['pauseVideo']();
+      setIsPlaying(false);
+    } else {
+      if (player && typeof player['playVideo'] === 'function') player['playVideo']();
+      setIsPlaying(true);
+    }
+  }, [activeAmbient, activeTrack, isPlaying, playTrack, startAmbientAudio, stopAmbientAudio]);
+
+  // Broadcast live audio state to Floating Mini-Player Pill in App.tsx
+  useEffect(() => {
+    const title = activeTrack ? activeTrack.title : activeAmbient ? activeAmbient.label : null;
+    const artist = activeTrack ? activeTrack.artist : activeAmbient ? activeAmbient.subtitle : null;
+    window.dispatchEvent(
+      new CustomEvent('harbor-audio-state', {
+        detail: title && artist ? { title, artist, isPlaying } : null,
+      })
+    );
+  }, [activeTrack, activeAmbient, isPlaying, account]);
+
+  // Listen for Mini-Player Pill commands from App.tsx
+  useEffect(() => {
+    const onCmd = (event: Event) => {
+      const cmd = (event as CustomEvent<'toggle' | 'next'>).detail;
+      if (cmd === 'toggle') handleTogglePlay();
+      if (cmd === 'next') handleSkipTrack(1);
+    };
+    window.addEventListener('harbor-audio-command', onCmd);
+    return () => window.removeEventListener('harbor-audio-command', onCmd);
+  }, [handleTogglePlay, handleSkipTrack]);
+
+  const handleSeek = (nextTime: number) => {
+    setCurrentTime(nextTime);
+    const player = ytPlayerRef.current;
+    if (player && typeof player['seekTo'] === 'function') {
+      player['seekTo'](nextTime, true);
+    }
   };
 
-  const handleSkipTrack = (direction: -1 | 1) => {
-    if (tracks.length === 0 || !currentTrack) return;
-    const idx = tracks.findIndex((t) => t.videoKey === currentTrack.videoKey);
-    const nextIdx =
-      idx >= 0
-        ? (idx + direction + tracks.length) % tracks.length
-        : 0;
-    const target = tracks[nextIdx];
-    if (target) playTrackItem(target);
+  const handleJump = (delta: number) => {
+    const target = Math.max(0, Math.min(totalDuration || currentTime + 10, currentTime + delta));
+    handleSeek(target);
   };
 
-  const handleSeek = (nextSec: number) => {
-    if (!ytPlayerRef.current || !playerReady) return;
-    const clamped = Math.max(0, Math.min(nextSec, totalDuration || nextSec));
-    setCurrentTime(clamped);
-    ytPlayerRef.current.seekTo(clamped, true);
+  const handleSearch = async (searchQuery: string) => {
+    const q = searchQuery.trim();
+    if (!q) return;
+    setIsSearching(true);
+    try {
+      const res = await fetch(`/api/music?q=${encodeURIComponent(q)}`);
+      const json = await res.json();
+      const items = Array.isArray(json['tracks']) ? json['tracks'] : [];
+      if (items.length > 0) {
+        const mapped: MusicTrack[] = Array.from(items, (item: Record<string, string>) => ({
+          trackKey: item['videoId'] || item['id'] || '',
+          title: item['title'] || 'Untitled Track',
+          artist: item['artist'] || 'YouTube Audio',
+          thumbnail: item['thumbnail'] || 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg',
+          durationText: item['duration'],
+        })).filter((t) => Boolean(t.trackKey));
+        if (mapped.length > 0) setTracks(mapped);
+      }
+    } catch {
+      // Keep current tracks on network error
+    } finally {
+      setIsSearching(false);
+    }
   };
 
-  const handleJump = (deltaSec: number) => {
-    handleSeek(currentTime + deltaSec);
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    searchMusic(query);
+  const handleSelectAmbient = (sound: AmbientSound) => {
+    const player = ytPlayerRef.current;
+    if (player && typeof player['pauseVideo'] === 'function') {
+      player['pauseVideo']();
+    }
+    setActiveTrack(null);
+    setActiveAmbient(sound);
+    startAmbientAudio(sound);
+    setIsPlaying(true);
   };
 
   return (
-    <div className="max-w-5xl mx-auto w-full space-y-8">
-      {/* Hidden 1px YouTube Audio-Only Engine */}
-      <div className="fixed bottom-0 right-0 w-px h-px opacity-0 pointer-events-none overflow-hidden">
-        <div id="harbor-yt-audio-box" />
-      </div>
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Hidden 1x1 audio-only YouTube player */}
+      <div id="harbor-yt-audio-box" className="fixed bottom-0 right-0 w-px h-px opacity-0 pointer-events-none overflow-hidden" />
 
-      <header className="pb-5 border-b border-black/8 dark:border-white/10">
-        <h1 className="font-display text-3xl sm:text-4xl text-[#182226] dark:text-[#ECF2F7]">
-          Ambient & Music Sanctuary
-        </h1>
-        <p className="text-sm text-[#526066] dark:text-[#94A3B8] mt-1">
-          Audio-only full songs & calm soundscapes that keep playing across all tabs.
-        </p>
-      </header>
+      {/* Aesthetic Now Playing Deck */}
+      <div className="harbor-surface rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 bg-gradient-to-br from-orange-50/70 via-white to-violet-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FF5B00] to-[#7C3AED] flex items-center justify-center text-white shadow-md overflow-hidden shrink-0">
+            {activeTrack ? (
+              <img src={activeTrack.thumbnail} alt={activeTrack.title} className="w-full h-full object-cover" />
+            ) : (
+              <Headphones className="w-7 h-7" />
+            )}
+          </div>
 
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="font-display text-2xl text-[#182226] dark:text-[#ECF2F7]">
-            Built-in Calm Sounds
-          </h2>
-          <div className="flex items-center gap-3 text-xs text-[#475569] dark:text-[#94A3B8]">
-            <Volume2 className="w-4 h-4" />
-            <input
-              type="range"
-              min={0.05}
-              max={1}
-              step={0.05}
-              value={ambientVolume}
-              onChange={(e) => setAmbientVolume(Number(e.target.value))}
-              className="w-28 accent-[#FF5B00] cursor-pointer"
-              aria-label="Ambient volume"
-            />
+          <div className="flex-1 min-w-0">
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold mb-1">
+              {activeAmbient ? 'Ambient Soundscape' : 'Audio-Only • Background Ready'}
+            </span>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
+              {activeTrack ? activeTrack.title : activeAmbient ? activeAmbient.label : 'Select a song or calm sound'}
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              {activeTrack ? activeTrack.artist : activeAmbient ? activeAmbient.subtitle : 'Plays smoothly even when you switch tabs'}
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {AMBIENT_TRACKS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeAmbient === item.ambientKey;
-            return (
-              <button
-                key={item.ambientKey}
-                type="button"
-                onClick={() => startAmbient(item.ambientKey)}
-                className={`harbor-surface rounded-2xl p-5 text-left transition-all cursor-pointer border ${
-                  isActive
-                    ? 'border-[#0F766E] ring-2 ring-[#FF5B00]/20'
-                    : 'border-transparent hover:border-black/10 dark:hover:border-white/15'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div
-                    className={`w-10 h-10 rounded-xl bg-gradient-to-br ${item.accent} flex items-center justify-center`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span
-                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                      isActive
-                        ? 'bg-[#0F766E] text-white'
-                        : 'harbor-surface-subtle text-[#475569] dark:text-[#94A3B8]'
-                    }`}
-                  >
-                    {isActive ? 'Playing' : 'Play'}
-                  </span>
-                </div>
-                <div className="font-semibold text-sm text-[#182226] dark:text-[#ECF2F7]">
-                  {item.title}
-                </div>
-                <div className="text-xs text-[#526066] dark:text-[#94A3B8] mt-0.5">
-                  {item.subtitle}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+        {/* Progress / Seek Bar (for music tracks) */}
+        {activeTrack && (
+          <div className="space-y-1.5">
+            <input
+              type="range"
+              min={0}
+              max={totalDuration || 100}
+              value={Math.min(currentTime, totalDuration || 100)}
+              onChange={(e) => handleSeek(Number(e.currentTarget.value))}
+              className="w-full accent-[#FF5B00] cursor-pointer h-1.5 rounded-lg"
+            />
+            <div className="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+              <span>{formatSeconds(currentTime)}</span>
+              <span>{totalDuration > 0 ? formatSeconds(totalDuration) : activeTrack.durationText || 'LIVE'}</span>
+            </div>
+          </div>
+        )}
 
-      <section className="harbor-surface rounded-3xl p-6 space-y-5">
-        <div>
-          <h2 className="font-display text-2xl text-[#182226] dark:text-[#ECF2F7]">
-            Full-Length Audio Music
-          </h2>
-          <p className="text-xs text-[#526066] dark:text-[#94A3B8] mt-0.5">
-            Search any Hindi, Punjabi, English, or Lofi song — scrub, skip, and loop seamlessly.
-          </p>
-        </div>
+        {/* Controls */}
+        <div className="flex items-center justify-center sm:justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleSkipTrack(-1)}
+              className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              title="Previous Track"
+            >
+              <SkipBack className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleJump(-10)}
+              className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              title="Rewind 10s"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              className="w-12 h-12 rounded-2xl bg-[#FF5B00] hover:bg-[#e55200] text-white flex items-center justify-center shadow-lg shadow-orange-500/25 transition-all"
+              title={isPlaying ? 'Pause' : 'Play'}
+            >
+              {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleJump(10)}
+              className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              title="Forward 10s"
+            >
+              <RotateCw className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSkipTrack(1)}
+              className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              title="Next Track"
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+          </div>
 
-        <form onSubmit={handleSearchSubmit} className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setIsRepeat((r) => !r)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold border transition-all ${
+              isRepeat
+                ? 'bg-[#FF5B00] text-white border-[#FF5B00] shadow-sm'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <Repeat className="w-3.5 h-3.5" />
+            <span>{isRepeat ? 'Repeat On' : 'Repeat Off'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Ambient Soundscapes */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {Array.from(AMBIENT_SOUNDS, (sound) => {
+          const IconComp = sound.icon;
+          const active = activeAmbient?.ambientKey === sound.ambientKey && isPlaying;
+          return (
+            <button
+              key={sound.ambientKey}
+              type="button"
+              onClick={() => handleSelectAmbient(sound)}
+              className={`p-4 rounded-3xl border text-left transition-all ${
+                active
+                  ? `bg-gradient-to-br ${sound.colorClass} text-white border-transparent shadow-lg`
+                  : 'harbor-surface border-slate-200/80 dark:border-slate-800/80 hover:border-[#FF5B00]/50'
+              }`}
+            >
+              <IconComp className={`w-5 h-5 mb-2 ${active ? 'text-white' : 'text-[#FF5B00]'}`} />
+              <div className="font-bold text-sm">{sound.label}</div>
+              <div className={`text-[11px] mt-0.5 ${active ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'}`}>
+                {sound.subtitle}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Full Song Search */}
+      <div className="harbor-surface rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSearch(query);
+          }}
+          className="flex gap-2"
+        >
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search Karan Aujla, Arijit Singh, Lofi, English..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl harbor-surface-subtle text-sm text-[#182226] dark:text-[#ECF2F7] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#FF5B00]/40"
+              onChange={(e) => setQuery(e.currentTarget.value)}
+              placeholder="Search Hindi, Punjabi, English ya Lofi songs..."
+              className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#FF5B00]/40"
             />
           </div>
           <button
             type="submit"
-            disabled={loading}
-            className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#0F766E] text-white hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+            disabled={isSearching}
+            className="px-5 py-3 rounded-2xl bg-[#FF5B00] hover:bg-[#e55200] text-white font-bold text-sm shadow-sm transition-all disabled:opacity-60"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}
+            {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}
           </button>
         </form>
 
         <div className="flex flex-wrap gap-2">
-          {QUICK_QUERIES.map((tag) => (
+          {Array.from(QUICK_TAGS, (tag) => (
             <button
               key={tag}
               type="button"
               onClick={() => {
                 setQuery(tag);
-                searchMusic(tag);
+                handleSearch(tag);
               }}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium harbor-surface-subtle text-[#334155] dark:text-[#CBD5E1] hover:text-[#FF5B00] transition-colors cursor-pointer"
+              className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-orange-50 hover:text-[#FF5B00] transition-colors"
             >
               {tag}
             </button>
           ))}
         </div>
 
-        {/* Aesthetic Now Playing Deck with Seek, Skip & Repeat */}
-        {currentTrack && (
-          <div className="relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-[#FFF4EC] via-[#FFFFFF] to-[#F5F3FF] dark:from-[#1E1B2E] dark:via-[#111827] dark:to-[#0F172A] border border-[#FF5B00]/25 shadow-md space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="relative shrink-0">
-                  {currentTrack.artworkUrl ? (
-                    <img
-                      src={currentTrack.artworkUrl}
-                      alt={currentTrack.title}
-                      className={`w-14 h-14 rounded-2xl object-cover shadow-md transition-transform duration-500 ${
-                        isPlaying ? 'scale-105' : 'scale-100'
-                      }`}
-                    />
-                  ) : (
-                    <div className="w-14 h-14 rounded-2xl bg-[#FF5B00]/15 flex items-center justify-center">
-                      <Music className="w-6 h-6 text-[#FF5B00]" />
-                    </div>
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF5B00]">
-                      {isPlaying ? 'Now Playing' : 'Paused'}
-                    </span>
-                    {isPlaying && (
-                      <span className="inline-flex items-end gap-0.5 h-3">
-                        <span className="w-0.5 h-2 bg-[#FF5B00] rounded-full animate-pulse" />
-                        <span className="w-0.5 h-3 bg-[#7C3AED] rounded-full animate-pulse" />
-                        <span className="w-0.5 h-1.5 bg-[#FF5B00] rounded-full animate-pulse" />
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-base font-bold text-[#182226] dark:text-[#ECF2F7] truncate">
-                    {currentTrack.title}
-                  </div>
-                  <div className="text-xs text-[#526066] dark:text-[#94A3B8] truncate">
-                    {currentTrack.artist}
-                  </div>
-                </div>
-              </div>
-
-              {/* Playback Controls */}
-              <div className="flex items-center justify-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleSkipTrack(-1)}
-                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
-                  title="Previous track"
-                  aria-label="Previous track"
-                >
-                  <SkipBack className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleJump(-10)}
-                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
-                  title="Rewind 10 seconds"
-                  aria-label="Rewind 10 seconds"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => togglePlayTrack(currentTrack)}
-                  className="w-11 h-11 rounded-full flex items-center justify-center bg-[#0F766E] text-white shadow-md hover:scale-105 transition-transform cursor-pointer"
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
-                >
-                  {isPlaying ? (
-                    <Pause className="w-5 h-5" />
-                  ) : (
-                    <Play className="w-5 h-5 ml-0.5" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleJump(10)}
-                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
-                  title="Forward 10 seconds"
-                  aria-label="Forward 10 seconds"
-                >
-                  <RotateCw className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSkipTrack(1)}
-                  className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
-                  title="Next track"
-                  aria-label="Next track"
-                >
-                  <SkipForward className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsRepeat((prev) => !prev)}
-                  className={`p-2 rounded-full transition-colors cursor-pointer ${
-                    isRepeat
-                      ? 'bg-[#FF5B00]/15 text-[#FF5B00]'
-                      : 'hover:bg-black/5 dark:hover:bg-white/10 text-[#64748B] dark:text-[#94A3B8]'
-                  }`}
-                  title={isRepeat ? 'Repeat ON' : 'Repeat OFF'}
-                  aria-label="Toggle repeat song"
-                >
-                  <Repeat className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Track Progress / Seek Slider */}
-            <div className="flex items-center gap-3 text-xs font-mono text-[#526066] dark:text-[#94A3B8]">
-              <span className="w-10 text-right">{formatSeconds(currentTime)}</span>
-              <input
-                type="range"
-                min={0}
-                max={totalDuration > 0 ? totalDuration : 100}
-                step={1}
-                value={currentTime}
-                onChange={(e) => handleSeek(Number(e.target.value))}
-                className="flex-1 h-1.5 accent-[#FF5B00] cursor-pointer"
-                aria-label="Seek song position"
-              />
-              <span className="w-10">
-                {totalDuration > 0 ? formatSeconds(totalDuration) : currentTrack.duration}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {searchError && (
-          <div className="text-xs text-rose-600 dark:text-rose-400">{searchError}</div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           {Array.from(tracks, (track) => {
-            const isCurrent = currentTrack?.videoKey === track.videoKey;
-            const playingThis = isCurrent && isPlaying;
+            const isCurrent = activeTrack?.trackKey === track.trackKey;
             return (
-              <div
-                key={track.videoKey}
-                className={`flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all ${
+              <button
+                key={track.trackKey}
+                type="button"
+                onClick={() => playTrack(track)}
+                className={`flex items-center gap-3 p-3 rounded-2xl border text-left transition-all ${
                   isCurrent
-                    ? 'border-[#0F766E] bg-[#FF5B00]/8'
-                    : 'border-black/8 dark:border-white/10 harbor-surface-subtle'
+                    ? 'bg-orange-50/80 dark:bg-orange-950/30 border-[#FF5B00]'
+                    : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60 hover:border-[#FF5B00]/50'
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  {track.artworkUrl ? (
-                    <img
-                      src={track.artworkUrl}
-                      alt={track.title}
-                      className="w-11 h-11 rounded-xl object-cover shrink-0"
-                    />
-                  ) : (
-                    <div className="w-11 h-11 rounded-xl bg-[#FF5B00]/15 flex items-center justify-center shrink-0">
-                      <Music className="w-5 h-5 text-[#FF5B00]" />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-[#182226] dark:text-[#ECF2F7] truncate">
-                      {track.title}
-                    </div>
-                    <div className="text-xs text-[#526066] dark:text-[#94A3B8] truncate">
-                      {track.artist} · {track.duration} ·{' '}
-                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                        Full Audio
-                      </span>
-                    </div>
-                  </div>
+                <img
+                  src={track.thumbnail}
+                  alt={track.title}
+                  className="w-12 h-12 rounded-xl object-cover shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                    {track.title}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    {track.artist}
+                  </p>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => togglePlayTrack(track)}
-                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-[#0F766E] text-white hover:opacity-90 transition-opacity cursor-pointer"
-                  aria-label={playingThis ? 'Pause track' : 'Play track'}
-                >
-                  {playingThis ? (
-                    <Pause className="w-4 h-4" />
-                  ) : (
-                    <Play className="w-4 h-4 ml-0.5" />
-                  )}
-                </button>
-              </div>
+                <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-[#FF5B00] shadow-sm shrink-0">
+                  {isCurrent && isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Music2 className="w-3.5 h-3.5" />}
+                </div>
+              </button>
             );
           })}
         </div>
-      </section>
+      </div>
     </div>
   );
-};
+}
