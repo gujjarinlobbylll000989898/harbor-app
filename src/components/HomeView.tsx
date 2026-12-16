@@ -55,7 +55,9 @@ export function HomeView({ account, onSelectTab }: HomeViewProps) {
       setMoodCount(updated.length);
     } catch { /* ignore */ }
   };
-  <div className="max-w-6xl mx-auto space-y-5">
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-5">
       <div className="harbor-surface rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 bg-gradient-to-r from-orange-50/70 via-white to-violet-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1">
@@ -148,4 +150,3 @@ export function HomeView({ account, onSelectTab }: HomeViewProps) {
     </div>
   );
 }
-  return (
