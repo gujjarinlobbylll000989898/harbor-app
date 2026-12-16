@@ -142,7 +142,7 @@ export function HomeView({ account, onSelectTab }: HomeViewProps) {
       const now = new Date();
       const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const newEntry = {
-        entryKey: `mood_${[invalid URL]()}`,
+        entryKey: `mood_${Date['now']()}`,
         dateKey,
         score,
         label,
@@ -158,7 +158,6 @@ export function HomeView({ account, onSelectTab }: HomeViewProps) {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      {/* Daily Pulse Greeting Banner */}
       <div className="harbor-surface rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 bg-gradient-to-r from-orange-50/70 via-white to-violet-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1">
@@ -204,7 +203,6 @@ export function HomeView({ account, onSelectTab }: HomeViewProps) {
         </div>
       </div>
 
-      {/* 8 Visual Services Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {Array.from(HUB_CARDS, (card, idx) => {
           const IconComponent = card.icon;
