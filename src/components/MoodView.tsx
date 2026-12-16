@@ -43,7 +43,7 @@ export function MoodView({ account }: MoodViewProps) {
     const now = new Date();
     const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const newItem: StoredMood = {
-      entryKey: `mood_${[invalid URL]()}`,
+      entryKey: `mood_${Date['now']()}`,
       dateKey,
       score: option.score,
       label: option.label,
@@ -61,7 +61,6 @@ export function MoodView({ account }: MoodViewProps) {
     }
   };
 
-  // Build 7-day heatmap
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
@@ -78,7 +77,6 @@ export function MoodView({ account }: MoodViewProps) {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {/* 7-Day Mood Color Wave */}
       <div className="harbor-surface rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -118,7 +116,6 @@ export function MoodView({ account }: MoodViewProps) {
         </div>
       </div>
 
-      {/* Log Mood Card */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="harbor-surface rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-5">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
@@ -183,7 +180,6 @@ export function MoodView({ account }: MoodViewProps) {
           </button>
         </div>
 
-        {/* Recent History / Empty State */}
         <div className="harbor-surface rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
             <Calendar className="w-4 h-4 text-violet-500" />
