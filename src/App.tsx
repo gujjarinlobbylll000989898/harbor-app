@@ -7,6 +7,7 @@ import {
 import { AuthScreen } from './components/AuthScreen';
 import { DesktopSidebar, MobileHeader, MobilePillDock } from './components/Navigation';
 import { HomeView } from './components/HomeView';
+import { NoticeBoard } from './components/NoticeBoard';
 import { ChatView } from './components/ChatView';
 import { BreatheView } from './components/BreatheView';
 import { MoodView } from './components/MoodView';
@@ -71,6 +72,10 @@ export default function App() {
     );
   }
 
+  const moodCount = (() => { try { const r = localStorage.getItem(`harbor_mood_entries_v1_${account['id']}`); return r ? JSON.parse(r).length : 0; } catch { return 0; } })();
+  const breatheCount = (() => { try { return Number(localStorage.getItem(`harbor_breathe_cycles_${account['id']}`)) || 0; } catch { return 0; } })();
+  const focusCount = (() => { try { return Number(localStorage.getItem(`harbor_focus_count_${account['id']}`)) || 0; } catch { return 0; } })();
+
   return (
     <div className="min-h-screen harbor-canvas text-[#182226] dark:text-[#ECF2F7] flex flex-col lg:flex-row">
       <DesktopSidebar activeTab={activeTab} onSelectTab={handleSelectTab} account={account} theme={theme} onToggleTheme={handleToggleTheme} onSignOut={handleSignOut} />
@@ -86,6 +91,7 @@ export default function App() {
           )}
           {showHome && <HomeView account={account} onSelectTab={handleSelectTab} />}
           {!showHome && activeTab === 'chat' && <ChatView account={account} language={language} onChangeLanguage={handleChangeLanguage} onOpenMentor={() => handleSelectTab('mentor')} />}
+          {!showHome && activeTab === 'notice' && <div className="max-w-5xl mx-auto"><NoticeBoard account={account} moodCount={moodCount} breatheCount={breatheCount} focusCount={focusCount} /></div>}
           {!showHome && activeTab === 'breathe' && <BreatheView account={account} />}
           {!showHome && activeTab === 'mood' && <MoodView account={account} />}
           {!showHome && activeTab === 'focus' && <FocusView account={account} />}
