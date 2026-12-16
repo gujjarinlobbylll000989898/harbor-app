@@ -13,13 +13,13 @@ interface BreathPreset {
   inhale: number;
   hold: number;
   exhale: number;
-  rest: number;
+  restSeconds: number;
 }
 
 const PRESETS: BreathPreset[] = [
-  { presetKey: 'box', label: 'Box Breathing', subtitle: '4s In • 4s Hold • 4s Out • 4s Rest', inhale: 4, hold: 4, exhale: 4, rest: 4 },
-  { presetKey: 'relax', label: '4-7-8 Deep Calm', subtitle: '4s In • 7s Hold • 8s Out', inhale: 4, hold: 7, exhale: 8, rest: 0 },
-  { presetKey: 'exam', label: '60s Exam Reset', subtitle: '3s In • 2s Hold • 5s Out', inhale: 3, hold: 2, exhale: 5, rest: 0 },
+  { presetKey: 'box', label: 'Box Breathing', subtitle: '4s In • 4s Hold • 4s Out • 4s Rest', inhale: 4, hold: 4, exhale: 4, restSeconds: 4 },
+  { presetKey: 'relax', label: '4-7-8 Deep Calm', subtitle: '4s In • 7s Hold • 8s Out', inhale: 4, hold: 7, exhale: 8, restSeconds: 0 },
+  { presetKey: 'exam', label: '60s Exam Reset', subtitle: '3s In • 2s Hold • 5s Out', inhale: 3, hold: 2, exhale: 5, restSeconds: 0 },
 ];
 
 type Phase = 'inhale' | 'hold' | 'exhale' | 'rest';
@@ -66,9 +66,9 @@ export function BreatheView({ account }: BreatheViewProps) {
           return activePreset.exhale;
         }
         if (phase === 'exhale') {
-          if ([invalid URL] > 0) {
+          if (activePreset.restSeconds > 0) {
             setPhase('rest');
-            return [invalid URL];
+            return activePreset.restSeconds;
           }
           setCyclesDone((c) => {
             const updated = c + 1;
@@ -151,7 +151,6 @@ export function BreatheView({ account }: BreatheViewProps) {
           </div>
         </div>
 
-        {/* Presets */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {Array.from(PRESETS, (p) => {
             const active = p.presetKey === presetKey;
@@ -175,18 +174,14 @@ export function BreatheView({ account }: BreatheViewProps) {
           })}
         </div>
 
-        {/* Glowing Concentric Aurora Orb */}
         <div className="relative py-12 flex flex-col items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-b from-slate-50 to-sky-50/60 dark:from-slate-900/80 dark:to-indigo-950/30 border border-slate-200/60 dark:border-slate-800/60">
           <div className="relative flex items-center justify-center w-64 h-64">
-            {/* Outer soft halo */}
             <div
               className={`absolute w-56 h-56 rounded-full bg-gradient-to-tr ${orbColors} opacity-20 blur-2xl transition-transform duration-1000 ease-in-out ${orbScale}`}
             />
-            {/* Middle ring */}
             <div
               className={`absolute w-48 h-48 rounded-full border-2 border-white/50 dark:border-white/20 bg-gradient-to-tr ${orbColors} opacity-35 transition-transform duration-1000 ease-in-out ${orbScale}`}
             />
-            {/* Core glowing orb */}
             <div
               className={`relative w-36 h-36 rounded-full bg-gradient-to-br ${orbColors} shadow-2xl flex flex-col items-center justify-center text-white transition-transform duration-1000 ease-in-out ${orbScale}`}
             >
