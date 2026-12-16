@@ -104,11 +104,10 @@ export const FocusView: React.FC<FocusViewProps> = ({ account }) => {
     setSessions((prev) => prev.filter((item) => item['id'] !== targetKey));
   };
 
-  // Ice cube geometry transforms as it melts (1.0 -> 0.12)
-  const iceScale = Math.max(0.12, 1 - meltProgress * 0.88);
-  const iceTranslateY = meltProgress * 78;
-  const puddleRx = 34 + meltProgress * 66;
-  const puddleRy = 8 + meltProgress * 14;
+  // Bottom-anchored 3D scale so cube always rests on the coaster surface (y=158)
+  const iceScale = Math.max(0.08, 1 - meltProgress * 0.92);
+  const puddleRx = 26 + meltProgress * 58;
+  const puddleRy = 7 + meltProgress * 12;
 
   return (
     <div className="max-w-5xl mx-auto w-full space-y-8 pb-8">
@@ -201,7 +200,7 @@ export const FocusView: React.FC<FocusViewProps> = ({ account }) => {
           </div>
         </section>
 
-        {/* Right: Real-Time Ice Melting Animation */}
+        {/* Right: Realistic 3D Ice Cube on Coaster Surface */}
         <section className="lg:col-span-5 harbor-surface rounded-3xl p-6 flex flex-col justify-between items-center text-center bg-gradient-to-b from-[#F0F9FF] via-[#FFFFFF] to-[#E0F2FE] dark:from-[#0C192C] dark:via-[#111827] dark:to-[#0B1324]">
           <div className="w-full flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0284C7] dark:text-[#38BDF8]">
@@ -212,117 +211,242 @@ export const FocusView: React.FC<FocusViewProps> = ({ account }) => {
             </span>
           </div>
 
-          {/* Animated SVG Ice Cube & Puddle */}
-          <div className="relative w-full max-w-[240px] h-56 flex items-center justify-center my-2">
+          <div className="relative w-full max-w-[260px] h-60 flex items-center justify-center my-1">
             <svg
-              viewBox="0 0 220 200"
+              viewBox="0 0 240 210"
               className="w-full h-full overflow-visible"
               role="img"
               aria-label={`Ice cube ${meltPercent}% melted`}
             >
               <defs>
-                <linearGradient id="iceFront" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.95" />
-                  <stop offset="55%" stopColor="#7DD3FC" stopOpacity="0.88" />
-                  <stop offset="100%" stopColor="#0284C7" stopOpacity="0.82" />
+                {/* Coaster surface gradients */}
+                <linearGradient id="coasterRim" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#94A3B8" />
+                  <stop offset="50%" stopColor="#CBD5E1" />
+                  <stop offset="100%" stopColor="#64748B" />
                 </linearGradient>
-                <linearGradient id="iceTop" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-                  <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.9" />
+                <linearGradient id="coasterTop" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#F8FAFC" />
+                  <stop offset="100%" stopColor="#E2E8F0" />
                 </linearGradient>
-                <linearGradient id="puddleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.45" />
-                  <stop offset="50%" stopColor="#0EA5E9" stopOpacity="0.65" />
-                  <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.45" />
+
+                {/* 3D Ice Cube faces */}
+                <linearGradient id="iceTopFace" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+                  <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.88" />
                 </linearGradient>
+                <linearGradient id="iceLeftFace" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.92" />
+                  <stop offset="55%" stopColor="#7DD3FC" stopOpacity="0.82" />
+                  <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.85" />
+                </linearGradient>
+                <linearGradient id="iceRightFace" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0.88" />
+                  <stop offset="100%" stopColor="#0284C7" stopOpacity="0.88" />
+                </linearGradient>
+
+                {/* Glossy water puddle */}
+                <radialGradient id="waterPuddle" cx="50%" cy="45%" r="55%">
+                  <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.72" />
+                  <stop offset="65%" stopColor="#0EA5E9" stopOpacity="0.52" />
+                  <stop offset="100%" stopColor="#7DD3FC" stopOpacity="0.22" />
+                </radialGradient>
               </defs>
 
-              {/* Expanding Water Puddle */}
+              {/* Soft shadow beneath the coaster */}
+              <ellipse cx="120" cy="184" rx="96" ry="16" fill="#0F172A" opacity="0.14" />
+
+              {/* 3D Ceramic/Slate Coaster Base (Rim + Top Surface) */}
+              <path
+                d="M 24 164 L 24 173 A 96 22 0 0 0 216 173 L 216 164 Z"
+                fill="url(#coasterRim)"
+              />
               <ellipse
-                cx="110"
-                cy="168"
+                cx="120"
+                cy="164"
+                rx="96"
+                ry="22"
+                fill="url(#coasterTop)"
+                stroke="#CBD5E1"
+                strokeWidth="1.5"
+              />
+              <ellipse
+                cx="120"
+                cy="164"
+                rx="84"
+                ry="17"
+                fill="none"
+                stroke="#94A3B8"
+                strokeWidth="0.8"
+                opacity="0.45"
+              />
+
+              {/* Melted Water Puddle resting directly on Coaster Surface */}
+              <ellipse
+                cx="120"
+                cy="164"
                 rx={puddleRx}
                 ry={puddleRy}
-                fill="url(#puddleGrad)"
+                fill="url(#waterPuddle)"
                 className="transition-all duration-700"
               />
+              {/* Specular reflection on puddle */}
               <ellipse
-                cx="110"
-                cy="167"
-                rx={puddleRx * 0.65}
-                ry={puddleRy * 0.55}
-                fill="#E0F2FE"
-                opacity="0.45"
+                cx="112"
+                cy="162"
+                rx={puddleRx * 0.55}
+                ry={puddleRy * 0.42}
+                fill="#FFFFFF"
+                opacity="0.48"
                 className="transition-all duration-700"
               />
 
-              {/* Falling Water Droplets while Timer Runs */}
-              {isRunning && meltProgress < 0.98 && (
-                <g>
-                  <circle cx="96" cy="142" r="2.6" fill="#38BDF8" opacity="0.85">
-                    <animate
-                      attributeName="cy"
-                      values="128;166"
-                      dur="1.3s"
-                      repeatCount="indefinite"
-                    />
-                    <animate
-                      attributeName="opacity"
-                      values="0.9;0"
-                      dur="1.3s"
-                      repeatCount="indefinite"
-                    />
-                  </circle>
-                  <circle cx="126" cy="146" r="2.2" fill="#7DD3FC" opacity="0.85">
-                    <animate
-                      attributeName="cy"
-                      values="132;166"
-                      dur="1.7s"
-                      begin="0.6s"
-                      repeatCount="indefinite"
-                    />
-                    <animate
-                      attributeName="opacity"
-                      values="0.9;0"
-                      dur="1.7s"
-                      begin="0.6s"
-                      repeatCount="indefinite"
-                    />
-                  </circle>
-                </g>
+              {/* Subtle water ripple when running */}
+              {isRunning && meltProgress < 0.99 && (
+                <ellipse
+                  cx="120"
+                  cy="164"
+                  rx={puddleRx * 0.7}
+                  ry={puddleRy * 0.7}
+                  fill="none"
+                  stroke="#E0F2FE"
+                  strokeWidth="1.2"
+                >
+                  <animate
+                    attributeName="rx"
+                    values={`${puddleRx * 0.3};${puddleRx * 0.95}`}
+                    dur="1.8s"
+                    repeatCount="indefinite"
+                  />
+                  <animate
+                    attributeName="ry"
+                    values={`${puddleRy * 0.3};${puddleRy * 0.95}`}
+                    dur="1.8s"
+                    repeatCount="indefinite"
+                  />
+                  <animate
+                    attributeName="opacity"
+                    values="0.8;0"
+                    dur="1.8s"
+                    repeatCount="indefinite"
+                  />
+                </ellipse>
               )}
 
-              {/* Shrinking 3D Faceted Ice Cube */}
+              {/* Contact shadow directly under the ice cube */}
+              <ellipse
+                cx="120"
+                cy="162"
+                rx={42 * iceScale}
+                ry={10 * iceScale}
+                fill="#0369A1"
+                opacity={meltProgress >= 0.99 ? 0 : 0.22}
+                className="transition-all duration-700"
+              />
+
+              {/* Realistic 3D Isometric Crystal Ice Cube (Bottom-anchored at y=162) */}
               <g
-                transform={`translate(110, ${88 + iceTranslateY}) scale(${iceScale}) translate(-110, -88)`}
+                transform={`translate(120, 162) scale(${iceScale}) translate(-120, -162)`}
                 className="transition-transform duration-700 ease-out"
-                style={{ opacity: meltProgress >= 0.99 ? 0.15 : 1 }}
+                style={{ opacity: meltProgress >= 0.99 ? 0.08 : 1 }}
               >
-                {/* Main Front Face */}
-                <rect
-                  x="64"
-                  y="62"
-                  width="92"
-                  height="92"
-                  rx="16"
-                  fill="url(#iceFront)"
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                />
-                {/* Top Gloss Facet */}
-                <polygon
-                  points="76,62 144,62 154,48 86,48"
-                  fill="url(#iceTop)"
-                  opacity="0.9"
-                />
-                {/* Inner Frost Shine */}
+                {/* Left Translucent Face */}
                 <path
-                  d="M78 78 L98 78 L80 112 Z"
-                  fill="#FFFFFF"
+                  d="M 76 88 Q 74 82 78 78 L 116 96 Q 120 98 120 104 L 120 158 Q 120 162 115 160 L 79 142 Q 74 139 74 133 Z"
+                  fill="url(#iceLeftFace)"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.65"
+                  strokeWidth="1.2"
+                />
+                {/* Right Deeper Refraction Face */}
+                <path
+                  d="M 120 104 Q 120 98 124 96 L 162 78 Q 166 82 164 88 L 166 133 Q 166 139 161 142 L 125 160 Q 120 162 120 158 Z"
+                  fill="url(#iceRightFace)"
+                  stroke="#BAE6FD"
+                  strokeOpacity="0.7"
+                  strokeWidth="1.2"
+                />
+                {/* Top Glossy Ice Face */}
+                <path
+                  d="M 116 62 Q 120 60 124 62 L 162 78 Q 166 80 162 83 L 124 99 Q 120 101 116 99 L 78 83 Q 74 80 78 78 Z"
+                  fill="url(#iceTopFace)"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.4"
+                />
+
+                {/* Internal Frost Cracks & Refraction Planes */}
+                <path
+                  d="M 92 98 L 108 120 L 101 142"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  opacity="0.65"
+                />
+                <path
+                  d="M 145 96 L 134 118 L 144 136"
+                  fill="none"
+                  stroke="#E0F2FE"
+                  strokeWidth="1.1"
+                  strokeLinecap="round"
                   opacity="0.55"
                 />
-                <circle cx="136" cy="84" r="4" fill="#FFFFFF" opacity="0.7" />
+                <polygon
+                  points="84,88 112,102 98,128"
+                  fill="#FFFFFF"
+                  opacity="0.22"
+                />
+
+                {/* Trapped Air Bubbles inside Ice */}
+                <circle cx="96" cy="118" r="2.6" fill="#FFFFFF" opacity="0.75" />
+                <circle cx="103" cy="130" r="1.6" fill="#FFFFFF" opacity="0.65" />
+                <circle cx="140" cy="112" r="2.2" fill="#E0F2FE" opacity="0.7" />
+                <circle cx="132" cy="134" r="1.5" fill="#FFFFFF" opacity="0.6" />
               </g>
+
+              {/* Falling Melt Droplets sliding down the cube onto the puddle */}
+              {isRunning && meltProgress < 0.98 && (
+                <g>
+                  <path
+                    d="M 98 134 Q 101 140 98 142 Q 95 140 98 134 Z"
+                    fill="#38BDF8"
+                  >
+                    <animateTransform
+                      attributeName="transform"
+                      type="translate"
+                      values="0,-10; 0,24"
+                      dur="1.4s"
+                      repeatCount="indefinite"
+                    />
+                    <animate
+                      attributeName="opacity"
+                      values="0.9;0"
+                      dur="1.4s"
+                      repeatCount="indefinite"
+                    />
+                  </path>
+                  <path
+                    d="M 142 132 Q 145 138 142 140 Q 139 138 142 132 Z"
+                    fill="#7DD3FC"
+                  >
+                    <animateTransform
+                      attributeName="transform"
+                      type="translate"
+                      values="0,-12; 0,26"
+                      dur="1.9s"
+                      begin="0.7s"
+                      repeatCount="indefinite"
+                    />
+                    <animate
+                      attributeName="opacity"
+                      values="0.85;0"
+                      dur="1.9s"
+                      begin="0.7s"
+                      repeatCount="indefinite"
+                    />
+                  </path>
+                </g>
+              )}
             </svg>
           </div>
 
@@ -330,7 +454,7 @@ export const FocusView: React.FC<FocusViewProps> = ({ account }) => {
             {meltProgress >= 1
               ? 'Ice completely melted — great focus session!'
               : isRunning
-                ? 'Melting gently as your focus sprint progresses...'
+                ? 'Melting gently on the tray as you stay focused...'
                 : 'Press Start Focus to begin melting the ice cube.'}
           </p>
         </section>
