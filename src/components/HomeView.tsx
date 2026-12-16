@@ -47,7 +47,6 @@ export function HomeView({ account, onSelectTab }: HomeViewProps) {
 
   return (
     <div className="max-w-6xl mx-auto space-y-5">
-      {/* Daily Pulse Banner */}
       <div className="harbor-surface rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 bg-gradient-to-r from-orange-50/70 via-white to-violet-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1">
@@ -80,7 +79,6 @@ export function HomeView({ account, onSelectTab }: HomeViewProps) {
         </div>
       </div>
 
-      {/* Chat to AI Frontpage Quick-Launch Card */}
       <div className="harbor-surface rounded-3xl p-5 border border-orange-200/70 dark:border-orange-900/40 bg-gradient-to-r from-[#FF5B00]/10 via-white to-amber-50/60 dark:from-orange-950/30 dark:via-slate-900 dark:to-slate-900 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div className="w-11 h-11 rounded-2xl bg-[#FF5B00] text-white flex items-center justify-center shadow-md shrink-0">
@@ -93,4 +91,46 @@ export function HomeView({ account, onSelectTab }: HomeViewProps) {
             </div>
             <div className="flex flex-wrap gap-1.5">
               {Array.from(CHAT_PROMPTS, (promptText) => (
-                <button key={promptText} type="button" onClick={() => onSelectTab('chat')} className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border
+                <button key={promptText} type="button" onClick={() => onSelectTab('chat')} className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#FF5B00] hover:text-[#FF5B00] transition-colors">
+                  "{promptText}"
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <button type="button" onClick={() => onSelectTab('chat')} className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#FF5B00] hover:bg-[#e55200] text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition-all shrink-0">
+          <Send className="w-4 h-4" /><span>Chat to AI Now</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {Array.from(HUB_CARDS, (card, idx) => {
+          const IconComponent = card.icon;
+          return (
+            <button key={card.tabKey} type="button" onClick={() => onSelectTab(card.tabKey)} style={{ animationDelay: `${idx * 45}ms` }} className="group harbor-surface text-left rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
+              <div className={`relative h-36 w-full bg-gradient-to-br ${card.gradient} overflow-hidden`}>
+                <img src={card.photoUrl} alt={card.title} loading="lazy" className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/15 to-transparent" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-2xl bg-white/25 backdrop-blur-md border border-white/40 flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform duration-300">
+                    <IconComponent className="w-6 h-6" />
+                  </div>
+                </div>
+              </div>
+              <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${card.badgeClass}`}>{card.badge}</span>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-[#FF5B00] transition-colors">{card.title}</h2>
+                  <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">{card.description}</p>
+                </div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FF5B00] pt-1">
+                  <span>{card.cta}</span><ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
