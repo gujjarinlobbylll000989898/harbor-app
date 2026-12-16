@@ -186,7 +186,7 @@ export function SoundsView({ account }: SoundsViewProps) {
       const json = await res.json();
       const raw = (Array.isArray(json['tracks']) && json['tracks']) || (Array.isArray(json['results']) && json['results']) || (Array.isArray(json['items']) && json['items']) || (Array.isArray(json['data']) && json['data']) || (Array.isArray(json) ? json : []);
       const mapped = Array.from(raw, (it: Record<string, string>) => {
-        const vid = it['videoId'] || it['id'] || it['trackKey'] || '';
+        const vid = it['videoKey'] || it['videoId'] || it['id'] || it['trackKey'] || '';
         return { trackKey: vid, title: it['title'] || it['name'] || 'Untitled', artist: it['artist'] || it['channel'] || 'YouTube Audio', thumbnail: it['thumbnail'] || it['artworkUrl'] || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`, durationText: it['duration'] };
       }).filter((t) => Boolean(t.trackKey));
       if (mapped.length) setTracks(mapped);
@@ -257,33 +257,4 @@ export function SoundsView({ account }: SoundsViewProps) {
             <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             <input type="text" value={query} onChange={(e) => setQuery(e.currentTarget.value)} placeholder="Search Hindi, Punjabi, English ya Lofi songs..." className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 text-sm" />
           </div>
-          <button type="submit" disabled={isSearching} className="px-5 py-3 rounded-2xl bg-[#FF5B00] text-white font-bold text-sm">{isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}</button>
-        </form>
-        <div className="flex flex-wrap gap-2">
-          {Array.from(QUICK_TAGS, (tag) => (
-            <button key={tag} type="button" onClick={() => { setQuery(tag); handleSearch(tag); }} className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{tag}</button>
-          ))}
-        </div>
-        {searchMsg && <p className="text-xs font-semibold text-amber-600">{searchMsg}</p>}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          {Array.from(tracks, (track) => {
-            const cur = activeTrack?.trackKey === track.trackKey;
-            return (
-              <button key={track.trackKey} type="button" onClick={() => playTrack(track)} className={`flex items-center gap-3 p-3 rounded-2xl border text-left ${cur ? 'bg-orange-50/80 dark:bg-orange-950/30 border-[#FF5B00]' : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/60'}`}>
-                <img src={track.thumbnail} alt={track.title} className="w-12 h-12 rounded-xl object-cover shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{track.title}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{track.artist}</p>
-                </div>
-                <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-[#FF5B00] shadow-sm shrink-0">
-                  {cur && isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Music2 className="w-3.5 h-3.5" />}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-// END OF FILE
+          <button type="submit" disabled={isSearching} className="px-5 py-3 rounded-2xl bg-[#FF5B
