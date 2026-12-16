@@ -3,6 +3,7 @@ export type LanguageMode = 'en' | 'hinglish';
 
 export type AppTab =
   | 'chat'
+  | 'notice'
   | 'breathe'
   | 'mood'
   | 'focus'
@@ -47,7 +48,7 @@ export interface CrisisAlertResponse {
 
 export interface MoodEntry {
   id: string;
-  dateKey: string; // YYYY-MM-DD in local time
+  dateKey: string;
   score: 1 | 2 | 3 | 4 | 5;
   label: string;
   note: string;
