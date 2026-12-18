@@ -24,7 +24,7 @@ const HELPLINES: HelplineItem[] = [
     dialHref: 'tel:14416',
     tag: '24/7 Toll-Free · 20 Languages',
     description:
-      'Ministry of Health & Family Welfare ki official mental health counselling line (alt: 1-800-891-4416).',
+      'Official mental health counseling helpline by the Ministry of Health & Family Welfare (alt: 1-800-891-4416).',
     accentBg: 'bg-[#FFF0E8] text-[#FF5B00]',
     badgeColor: 'bg-[#FFF0E8] text-[#FF5B00]',
   },
@@ -35,7 +35,7 @@ const HELPLINES: HelplineItem[] = [
     dialHref: 'tel:1098',
     tag: '24/7 Toll-Free · Ages 0–18',
     description:
-      'Students aur bachon ke liye immediate care, protection aur emergency rescue support (Govt. of India).',
+      'Immediate care, protection, and emergency rescue support for children and students (Govt. of India).',
     accentBg: 'bg-[#DBEAFE] text-[#2563EB]',
     badgeColor: 'bg-[#DBEAFE] text-[#2563EB]',
   },
@@ -46,7 +46,7 @@ const HELPLINES: HelplineItem[] = [
     dialHref: 'tel:181',
     tag: '24/7 Toll-Free · Confidential',
     description:
-      'Kisi bhi distress, harassment ya safety support ke liye 24×7 toll-free madad (Police Women Distress: 1091).',
+      '24×7 toll-free assistance for distress, harassment, or safety support (Police Women Distress: 1091).',
     accentBg: 'bg-[#FFE4E6] text-[#E11D48]',
     badgeColor: 'bg-[#FFE4E6] text-[#E11D48]',
   },
@@ -57,7 +57,7 @@ const HELPLINES: HelplineItem[] = [
     dialHref: 'tel:18005990019',
     tag: '24/7 Toll-Free · 13 Languages',
     description:
-      'Anxiety, depression aur stress ke liye Ministry of Social Justice ki free rehabilitation helpline.',
+      'Free rehabilitation helpline for anxiety, depression, and stress by the Ministry of Social Justice.',
     accentBg: 'bg-[#F3E8FF] text-[#7C3AED]',
     badgeColor: 'bg-[#F3E8FF] text-[#7C3AED]',
   },
@@ -68,7 +68,7 @@ const HELPLINES: HelplineItem[] = [
     dialHref: 'tel:112',
     tag: 'Immediate Police · Medical · Fire',
     description:
-      'Kisi bhi turant physical khatre ya medical emergency mein poore India mein 112 dial karein.',
+      'Dial 112 anywhere in India for any immediate physical danger or medical emergency.',
     accentBg: 'bg-[#D1FAE5] text-[#059669]',
     badgeColor: 'bg-[#D1FAE5] text-[#059669]',
   },
@@ -151,23 +151,4 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({ onOpenMentor }) =>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#7C3AED]">
               <HeartHandshake className="w-4 h-4" /> School Counsellor / Mentor
             </div>
-            <h3 className="text-lg font-bold text-[#182226] dark:text-[#ECF2F7]">
-              Want to talk to a real human mentor?
-            </h3>
-            <p className="text-xs text-[#526066] dark:text-[#94A3B8] leading-relaxed">
-              Generate an anonymous handoff code and book a quiet check-in with a mentor without sharing your full chat history.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenMentor}
-            className="w-full py-2.5 rounded-xl text-sm font-bold bg-[#0F766E] text-white hover:opacity-90 transition-opacity cursor-pointer"
-          >
-            Go to Mentor Handoff
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-};
+            <h3 className="text-lg font-bold text
