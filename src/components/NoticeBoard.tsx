@@ -16,7 +16,7 @@ interface DailyQuest {
 }
 
 const DEFAULT_QUESTS: DailyQuest[] = [
-  { questKey: 'q1', text: 'Log today mood check-in', done: false },
+  { questKey: 'q1', text: "Log today's mood check-in", done: false },
   { questKey: 'q2', text: '1-minute Aurora Breathing session', done: false },
   { questKey: 'q3', text: 'Complete 1 Focus Sprint (25m)', done: false },
   { questKey: 'q4', text: 'Drink water & stretch for 2 mins', done: false },
@@ -92,7 +92,7 @@ export function NoticeBoard({ account, moodCount, breatheCount, focusCount }: No
           </div>
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">Harbor Notice Board • Today's Quests</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Chhote daily tasks complete karke badges aur apna self-reward unlock karo.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Complete small daily tasks to unlock badges and your self-reward.</p>
           </div>
         </div>
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100/80 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold self-start sm:self-auto">
@@ -129,7 +129,7 @@ export function NoticeBoard({ account, moodCount, breatheCount, focusCount }: No
           </div>
 
           <form onSubmit={(e) => { e.preventDefault(); addQuest(); }} className="flex gap-2">
-            <input type="text" value={newTask} onChange={(e) => setNewTask(e.currentTarget.value)} placeholder="Apna koi gentle task add karo..." className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/70 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF5B00]/40" />
+            <input type="text" value={newTask} onChange={(e) => setNewTask(e.currentTarget.value)} placeholder="Add a gentle task for today..." className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/70 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF5B00]/40" />
             <button type="submit" className="px-3.5 py-2 rounded-xl bg-[#FF5B00] text-white text-xs font-bold inline-flex items-center gap-1">
               <Plus className="w-3.5 h-3.5" /><span>Add</span>
             </button>
