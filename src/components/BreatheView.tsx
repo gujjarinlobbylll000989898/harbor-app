@@ -198,7 +198,7 @@ export function BreatheView({ account }: BreatheViewProps) {
             {phaseText}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Orb ke expand aur shrink hone ke saath apni breath match karo.
+            Match your breath as the orb gently expands and shrinks.
           </p>
 
           <div className="flex items-center gap-3 mt-6">
