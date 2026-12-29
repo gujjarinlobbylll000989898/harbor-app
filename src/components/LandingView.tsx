@@ -1,379 +1,202 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Search,
-  MessageCircleHeart,
-  Wind,
-  SmilePlus,
-  Timer,
-  BookHeart,
-  Headphones,
-  Sparkles,
-  ShieldCheck,
-  Compass,
-  HeartHandshake,
-  ArrowRight,
-  Sun,
-  Moon,
+  Activity, ArrowRight, Compass, Headphones, HeartHandshake, Languages,
+  MessageCircleHeart, Moon, PhoneCall, Pin, ShieldAlert, ShieldCheck,
+  Snowflake, Sparkles, Sun, Wind,
 } from 'lucide-react';
-import type { AppTab, ThemeMode } from '../types';
 
 interface LandingViewProps {
-  theme: ThemeMode;
-  onToggleTheme: () => void;
-  onOpenAuth: (mode: 'signup' | 'signin', targetTab?: AppTab) => void;
+  onEnter: () => void;
 }
 
-const SUB_NAV_LINKS: { label: string; tab: AppTab }[] = [
-  { label: 'Popular support', tab: 'chat' },
-  { label: 'Calm tools', tab: 'breathe' },
-  { label: 'Study focus', tab: 'focus' },
-  { label: 'Explore Harbor', tab: 'resources' },
+const MOODS = [
+  { key: 'stressed', emoji: '😰', label: 'Stressed', plan: '60s Exam Reset breathing → 15m Focus sprint → Rain Lofi track.' },
+  { key: 'racing', emoji: '🌀', label: 'Racing', plan: '5-4-3-2-1 Grounding → write in Private Journal → chat with AI Companion.' },
+  { key: 'tired', emoji: '😴', label: 'Tired', plan: '4-7-8 Deep Calm → drink water → take a 10m break with ambient waves.' },
+  { key: 'calm', emoji: '😌', label: 'Calm', plan: 'Start a 25m Deep Focus sprint and pin 2 quests on your Notice Board.' },
+  { key: 'ready', emoji: '🔥', label: 'Ready', plan: 'Set a Custom Focus Timer and keep your calm streak glowing today.' },
 ];
 
-const CATEGORY_CARDS: {
-  title: string;
-  tab: AppTab;
-  icon: React.FC<{ className?: string }>;
-  iconBg: string;
-  iconColor: string;
-}[] = [
-  {
-    title: 'AI Companion',
-    tab: 'chat',
-    icon: MessageCircleHeart,
-    iconBg: 'bg-[#FFF0E8]',
-    iconColor: 'text-[#FF5B00]',
-  },
-  {
-    title: 'Mood Check-In',
-    tab: 'mood',
-    icon: SmilePlus,
-    iconBg: 'bg-[#F3E8FF]',
-    iconColor: 'text-[#7C3AED]',
-  },
-  {
-    title: 'Guided Breathing',
-    tab: 'breathe',
-    icon: Wind,
-    iconBg: 'bg-[#FEF3C7]',
-    iconColor: 'text-[#D97706]',
-  },
-  {
-    title: 'Focus Timer',
-    tab: 'focus',
-    icon: Timer,
-    iconBg: 'bg-[#DBEAFE]',
-    iconColor: 'text-[#2563EB]',
-  },
-  {
-    title: 'Ambient & Music',
-    tab: 'sounds',
-    icon: Headphones,
-    iconBg: 'bg-[#D1FAE5]',
-    iconColor: 'text-[#059669]',
-  },
-  {
-    title: 'Private Journal',
-    tab: 'journal',
-    icon: BookHeart,
-    iconBg: 'bg-[#FFE4E6]',
-    iconColor: 'text-[#E11D48]',
-  },
+const FEATURES = [
+  { icon: MessageCircleHeart, tint: 'bg-orange-500/15 text-[#FF5B00]', title: 'Harbor AI Companion', desc: 'Confidential English & Hinglish conversations with zero judgment and instant grounding.' },
+  { icon: Snowflake, tint: 'bg-sky-500/15 text-sky-400', title: 'Focus Timer', desc: 'Watch an isometric ice cube gradually melt across custom study sprints from 1 to 180 minutes.' },
+  { icon: Activity, tint: 'bg-violet-500/15 text-violet-400', title: '7-Day Mood Color Wave', desc: 'One-tap check-ins visualize emotional patterns across study, exam, family, and sleep tags.' },
+  { icon: Wind, tint: 'bg-amber-500/15 text-amber-400', title: 'Aurora Breathing Studio', desc: 'Box Breathing, 4-7-8 Deep Calm, and a 60-second Exam Reset paced by a soft glowing orb.' },
+  { icon: Headphones, tint: 'bg-emerald-500/15 text-emerald-400', title: 'Background Calm Audio', desc: 'Rain, ocean waves, and full-length Lofi, Hindi, Punjabi & English audio across tabs.' },
+  { icon: Pin, tint: 'bg-rose-500/15 text-rose-400', title: 'Notice Board & Quests', desc: 'Gentle daily tasks earn Calm Stars, achievement badges, and custom self-rewards.' },
 ];
 
-const EXPLORE_CARDS: {
-  title: string;
-  subtitle: string;
-  tag: string;
-  tab: AppTab;
-  gradient: string;
-}[] = [
-  {
-    title: 'Exam Stress Reset',
-    subtitle: '2-minute breathing + focus sprint',
-    tag: 'Most Popular',
-    tab: 'breathe',
-    gradient: 'from-[#FF5B00] via-[#FF7A2F] to-[#F59E0B]',
-  },
-  {
-    title: 'Late-Night Venting',
-    subtitle: 'Talk freely in English or Hinglish',
-    tag: '100% Anonymous',
-    tab: 'chat',
-    gradient: 'from-[#7C3AED] via-[#9333EA] to-[#EC4899]',
-  },
-  {
-    title: 'Lofi & Rain Sanctuary',
-    subtitle: 'Full-length focus tracks, zero ads',
-    tag: 'Audio Only',
-    tab: 'sounds',
-    gradient: 'from-[#0284C7] via-[#0EA5E9] to-[#10B981]',
-  },
-  {
-    title: 'Trusted Helplines',
-    subtitle: '24/7 Tele MANAS & Mentor Handoff',
-    tag: 'Safe Space',
-    tab: 'resources',
-    gradient: 'from-[#059669] via-[#10B981] to-[#14B8A6]',
-  },
+const HELPLINES = [
+  { name: 'Tele MANAS (Mental Health)', num: '14416', tag: '24/7 Toll-Free · 20 Languages', badge: 'bg-[#FFF0E8] text-[#FF5B00]', desc: 'Official mental health counseling helpline by Ministry of Health & Family Welfare (alt: 1-800-891-4416).' },
+  { name: 'Child Helpline (CHILDLINE)', num: '1098', tag: '24/7 Toll-Free · Ages 0–18', badge: 'bg-[#DBEAFE] text-[#2563EB]', desc: 'Immediate care, protection, and emergency rescue support for children and students (Govt. of India).' },
+  { name: 'Women Helpline', num: '181', tag: '24/7 Toll-Free · Confidential', badge: 'bg-[#FFE4E6] text-[#E11D48]', desc: '24×7 toll-free assistance for distress, harassment, or safety support (Police Women Distress: 1091).' },
+  { name: 'KIRAN Helpline', num: '1800-599-0019', tag: '24/7 Toll-Free · 13 Languages', badge: 'bg-[#F3E8FF] text-[#7C3AED]', desc: 'Free rehabilitation helpline for anxiety, depression, and stress by Ministry of Social Justice.' },
+  { name: 'National Emergency (ERSS)', num: '112', tag: 'Immediate Police · Medical · Fire', badge: 'bg-[#D1FAE5] text-[#059669]', desc: 'Dial 112 anywhere in India for any immediate physical danger or medical emergency.' },
 ];
 
-export const LandingView: React.FC<LandingViewProps> = ({
-  theme,
-  onToggleTheme,
-  onOpenAuth,
-}) => {
-  const [searchTerm, setSearchTerm] = useState('');
+export function LandingView({ onEnter }: LandingViewProps) {
+  const [dark, setDark] = useState(true);
+  const [breathing, setBreathing] = useState(false);
+  const [phase, setPhase] = useState<'in' | 'hold' | 'out'>('in');
+  const [sec, setSec] = useState(4);
+  const [moodKey, setMoodKey] = useState('');
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchTerm.toLowerCase();
-    if (q.includes('mood')) return onOpenAuth('signup', 'mood');
-    if (q.includes('music') || q.includes('sound') || q.includes('lofi'))
-      return onOpenAuth('signup', 'sounds');
-    if (q.includes('breath') || q.includes('calm'))
-      return onOpenAuth('signup', 'breathe');
-    if (q.includes('focus') || q.includes('timer') || q.includes('study'))
-      return onOpenAuth('signup', 'focus');
-    if (q.includes('journal') || q.includes('write'))
-      return onOpenAuth('signup', 'journal');
-    onOpenAuth('signup', 'chat');
-  };
+  useEffect(() => {
+    if (!breathing) return;
+    const t = window.setInterval(() => {
+      setSec((p) => {
+        if (p > 1) return p - 1;
+        setPhase((ph) => (ph === 'in' ? 'hold' : ph === 'hold' ? 'out' : 'in'));
+        return 4;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [breathing]);
+
+  const activeMood = MOODS.find((m) => m.key === moodKey);
+  const orbScale = !breathing ? 'scale-100' : phase === 'out' ? 'scale-90' : 'scale-110';
 
   return (
-    <div className="min-h-screen harbor-canvas text-[#182226] dark:text-[#ECF2F7]">
-      {/* Klook-style Top Header */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#FF5B00] via-[#F59E0B] to-[#7C3AED] flex items-center justify-center text-white shadow-sm">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <span className="text-2xl font-extrabold tracking-tight text-[#FF5B00]">
-                harbor
-              </span>
+    <div className={dark ? 'dark' : ''}>
+      <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#090D16] text-slate-900 dark:text-slate-100 transition-colors">
+        <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#FAF7F2]/80 dark:bg-[#090D16]/75 border-b border-slate-200/70 dark:border-white/10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#FF5B00] to-[#FF8A3D] text-white flex items-center justify-center shadow-lg"><Compass className="w-5 h-5" /></span>
+              <span className="text-xl font-extrabold tracking-tight">Harbor</span>
             </div>
-
-            <form
-              onSubmit={handleSearch}
-              className="hidden sm:flex items-center flex-1 max-w-md bg-slate-100 dark:bg-slate-800/80 rounded-full px-4 py-2 border border-transparent focus-within:border-[#FF5B00] transition-colors"
-            >
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search mood, lofi music, breathing, focus..."
-                className="bg-transparent text-sm w-full focus:outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-500"
-              />
-              <button
-                type="submit"
-                className="text-slate-600 dark:text-slate-300 hover:text-[#FF5B00] cursor-pointer"
-                aria-label="Search features"
-              >
-                <Search className="w-4 h-4" />
+            <div className="flex items-center gap-2.5">
+              <a href="#emergency" className="hidden sm:inline text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-[#FF5B00] mr-2">Helplines</a>
+              <button type="button" onClick={() => setDark((d) => !d)} aria-label="Toggle theme" className="w-10 h-10 rounded-xl border border-slate-200 dark:border-white/10 flex items-center justify-center">
+                {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-            </form>
+              <button type="button" onClick={onEnter} className="px-4 py-2.5 rounded-xl bg-[#FF5B00] hover:bg-[#e55200] text-white text-xs sm:text-sm font-bold shadow-lg">Enter Free</button>
+            </div>
+          </div>
+        </header>
+
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 sm:pt-20 sm:pb-20 grid lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#FF5B00]/25 bg-[#FF5B00]/10 text-xs font-semibold text-[#FF5B00]">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />100% Anonymous • Zero Ads • Made for Students (IX–XII)
+            </div>
+            <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.06]">
+              Where students <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF5B00] via-amber-400 to-rose-400">breathe easy</span> before the storm.
+            </h1>
+            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
+              A calm, private wellbeing space for exam stress, late-night overthinking, and focus sprints—with English &amp; Hinglish AI chat, zero real names, and verified Indian helplines one tap away.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <button type="button" onClick={onEnter} className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl bg-[#FF5B00] hover:bg-[#e55200] text-white font-bold text-sm sm:text-base shadow-xl">
+                <span>Enter Anonymously (Free)</span><ArrowRight className="w-4 h-4" />
+              </button>
+              <a href="#emergency" className="inline-flex items-center justify-center gap-2 px-7 py-4 rounded-2xl border border-slate-300 dark:border-white/15 font-bold text-sm sm:text-base">
+                <PhoneCall className="w-4 h-4 text-[#FF5B00]" /><span>Emergency Helplines</span>
+              </a>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-400" />No real name required</span>
+              <span className="inline-flex items-center gap-1.5"><Languages className="w-4 h-4 text-indigo-400" />English &amp; Hinglish chat</span>
+              <span className="inline-flex items-center gap-1.5"><HeartHandshake className="w-4 h-4 text-rose-400" />Human mentor handoff</span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0 text-sm font-medium">
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
-              aria-label="Toggle theme"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signup', 'resources')}
-              className="hidden md:inline-block text-slate-700 dark:text-slate-200 hover:text-[#FF5B00] cursor-pointer"
-            >
-              Help 14416
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signup', 'chat')}
-              className="px-3.5 py-2 rounded-full text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              Sign up
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signin', 'chat')}
-              className="px-5 py-2 rounded-full bg-[#FF5B00] hover:bg-[#E65100] text-white font-semibold shadow-sm transition-colors cursor-pointer"
-            >
-              Log in
-            </button>
-          </div>
-        </div>
-
-        {/* Sub-nav bar */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-11 flex items-center gap-6 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-white/5 overflow-x-auto">
-          {Array.from(SUB_NAV_LINKS, (link) => (
-            <button
-              key={link.label}
-              type="button"
-              onClick={() => onOpenAuth('signup', link.tab)}
-              className="whitespace-nowrap hover:text-[#FF5B00] transition-colors cursor-pointer"
-            >
-              {link.label}
-            </button>
-          ))}
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
-        {/* 6 Klook-style Colorful Icon Cards */}
-        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          {Array.from(CATEGORY_CARDS, (card) => {
-            const Icon = card.icon;
-            return (
-              <button
-                key={card.title}
-                type="button"
-                onClick={() => onOpenAuth('signup', card.tab)}
-                className="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200/90 dark:border-white/10 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col items-center justify-center gap-2.5 cursor-pointer"
-              >
-                <div
-                  className={`w-12 h-12 rounded-2xl ${card.iconBg} flex items-center justify-center`}
-                >
-                  <Icon className={`w-6 h-6 ${card.iconColor}`} />
-                </div>
-                <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 text-center">
-                  {card.title}
+          <div className="lg:col-span-5 rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl shadow-2xl space-y-6">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Try Harbor Live</span>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FF5B00]/15 text-[#FF5B00]">{breathing ? 'Live • Box 4-4-4' : 'Interactive Preview'}</span>
+            </div>
+            <div className="flex justify-center py-3">
+              <button type="button" onClick={() => { setBreathing((b) => !b); setPhase('in'); setSec(4); }} className="relative w-40 h-40 flex items-center justify-center focus:outline-none">
+                <span className={`absolute w-36 h-36 rounded-full bg-sky-400/25 blur-2xl transition-transform duration-1000 ${orbScale}`} />
+                <span className={`relative w-28 h-28 rounded-full bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-500 shadow-2xl flex flex-col items-center justify-center text-white transition-transform duration-1000 ${orbScale}`}>
+                  <span className="text-2xl font-extrabold tabular-nums">{sec}s</span>
+                  <span className="text-[10px] font-semibold uppercase">{!breathing ? 'Tap to Breathe' : phase === 'in' ? 'Breathe In' : phase === 'hold' ? 'Hold' : 'Breathe Out'}</span>
                 </span>
               </button>
-            );
-          })}
-        </section>
-
-        {/* Offers / Highlights for you (3 Vibrant Banners like Klook) */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Support for you
-            </h2>
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#FFF0E8] text-[#FF5B00]">
-              Grades IX–XII · Free & Anonymous
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Banner 1: Coral Orange */}
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signup', 'chat')}
-              className="text-left rounded-2xl p-6 bg-gradient-to-br from-[#FF5B00] via-[#FF7324] to-[#FB923C] text-white shadow-md hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between min-h-[175px]"
-            >
-              <div>
-                <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full mb-3">
-                  Harbor Companion
-                </span>
-                <h3 className="text-xl font-extrabold leading-snug">
-                  Feeling overwhelmed? Talk freely under an anonymous handle
-                </h3>
+            </div>
+            <div className="space-y-3 border-t border-slate-200/70 dark:border-white/10 pt-4">
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">How are you feeling right now?</p>
+              <div className="grid grid-cols-5 gap-1.5">
+                {MOODS.map((m) => (
+                  <button key={m.key} type="button" onClick={() => setMoodKey(m.key)} className={`flex flex-col items-center gap-1 py-2.5 rounded-2xl border transition-all ${moodKey === m.key ? 'border-[#FF5B00] bg-[#FF5B00]/15' : 'border-slate-200 dark:border-white/10'}`}>
+                    <span className="text-lg">{m.emoji}</span><span className="text-[10px] font-semibold">{m.label}</span>
+                  </button>
+                ))}
               </div>
-              <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold bg-white text-[#FF5B00] px-3.5 py-1.5 rounded-full w-fit">
-                Start Chatting <ArrowRight className="w-3.5 h-3.5" />
+              <div className="rounded-2xl bg-[#FF5B00]/10 border border-[#FF5B00]/25 px-4 py-3 text-xs leading-relaxed">
+                {activeMood ? `Recommended ritual: ${activeMood.plan}` : "Tap a mood above to preview Harbor's instant 3-step calm ritual."}
               </div>
-            </button>
-
-            {/* Banner 2: Sunset Violet-Blue */}
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signup', 'mood')}
-              className="text-left rounded-2xl p-6 bg-gradient-to-br from-[#1E3A8A] via-[#6D28D9] to-[#F97316] text-white shadow-md hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between min-h-[175px]"
-            >
-              <div>
-                <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full mb-3">
-                  Daily Streak & Insights
-                </span>
-                <h3 className="text-xl font-extrabold leading-snug">
-                  Track your mood with gentle 7-day patterns & emojis
-                </h3>
-              </div>
-              <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold bg-white/95 text-[#6D28D9] px-3.5 py-1.5 rounded-full w-fit">
-                Check In Today <ArrowRight className="w-3.5 h-3.5" />
-              </div>
-            </button>
-
-            {/* Banner 3: Soft Lavender + Orange/Teal Pop (Exact Klook 3rd Card Vibe) */}
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signup', 'sounds')}
-              className="text-left rounded-2xl p-6 bg-gradient-to-br from-[#EDE9FE] via-[#E0E7FF] to-[#DDD6FE] text-slate-900 shadow-md hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between min-h-[175px]"
-            >
-              <div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#FF5B00] text-white px-2.5 py-1 rounded-full mb-3">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Harbor Exclusive
-                </span>
-                <h3 className="text-xl font-extrabold leading-snug">
-                  Full-length lofi, rain & ocean focus sanctuary
-                </h3>
-              </div>
-              <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold bg-[#FFF0E8] text-[#FF5B00] px-3.5 py-1.5 rounded-full w-fit">
-                Listen Now <ArrowRight className="w-3.5 h-3.5" />
-              </div>
-            </button>
+            </div>
           </div>
         </section>
 
-        {/* Where to next? Section */}
-        <section className="space-y-4 pb-8">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Where to start?
-            </h2>
-            <button
-              type="button"
-              onClick={() => onOpenAuth('signup', 'resources')}
-              className="text-sm font-semibold text-slate-700 dark:text-slate-300 underline hover:text-[#FF5B00] cursor-pointer"
-            >
-              See all tools
-            </button>
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+          <div className="max-w-2xl space-y-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#FF5B00]">Inside Harbor</p>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Every calm tool students actually use.</h2>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {Array.from(EXPLORE_CARDS, (item) => (
-              <button
-                key={item.title}
-                type="button"
-                onClick={() => onOpenAuth('signup', item.tab)}
-                className={`text-left rounded-2xl p-5 bg-gradient-to-br ${item.gradient} text-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer min-h-[160px] flex flex-col justify-between`}
-              >
-                <span className="text-[11px] font-bold bg-black/20 backdrop-blur-sm px-2.5 py-1 rounded-full w-fit">
-                  {item.tag}
-                </span>
-                <div>
-                  <div className="text-lg font-bold">{item.title}</div>
-                  <div className="text-xs text-white/90 mt-1">{item.subtitle}</div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {FEATURES.map((f) => {
+              const Icon = f.icon;
+              return (
+                <div key={f.title} className="rounded-3xl p-6 border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-slate-900/60 space-y-3">
+                  <span className={`w-11 h-11 rounded-2xl flex items-center justify-center ${f.tint}`}><Icon className="w-5 h-5" /></span>
+                  <h3 className="text-lg font-bold">{f.title}</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{f.desc}</p>
                 </div>
-              </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section id="emergency" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 space-y-8">
+          <div className="pb-4 border-b border-slate-200/70 dark:border-white/10">
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Emergency Contacts &amp; Support</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Verified, free, and confidential 24×7 Government of India helplines—always one tap away.</p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            {HELPLINES.map((h) => (
+              <div key={h.num} className="rounded-3xl p-5 border border-slate-200 dark:border-white/10 bg-white/75 dark:bg-slate-900/65 flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between"><span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${h.badge}`}>{h.tag}</span><ShieldAlert className="w-4 h-4 text-slate-400" /></div>
+                  <h3 className="text-lg font-bold">{h.name}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{h.desc}</p>
+                </div>
+                <div className="flex items-center justify-between pt-3 border-t border-slate-200/70 dark:border-white/10">
+                  <span className="font-mono text-xl font-extrabold">{h.num}</span>
+                  <a href={`tel:${h.num.replace(/-/g, '')}`} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#FF5B00] text-white"><PhoneCall className="w-3.5 h-3.5" />Call Now</a>
+                </div>
+              </div>
             ))}
           </div>
-
-          <div className="pt-4 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#FF5B00]" /> Real name stays hidden in chat
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Compass className="w-4 h-4 text-[#7C3AED]" /> English & Hinglish AI support
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <HeartHandshake className="w-4 h-4 text-[#059669]" /> 24/7 Tele MANAS (14416) & Emergency (112)
-            </span>
+          <div className="grid md:grid-cols-2 gap-5 pt-2">
+            <div className="rounded-3xl p-6 border border-slate-200 dark:border-white/10 bg-white/75 dark:bg-slate-900/65 space-y-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FF5B00]"><Sparkles className="w-4 h-4" />60-Second Grounding (5-4-3-2-1)</div>
+              <h3 className="text-lg font-bold">Feeling overwhelmed right now?</h3>
+              <ul className="text-xs text-slate-600 dark:text-slate-400 space-y-1.5">
+                <li>• Notice <strong>5 things</strong> you can see around you</li>
+                <li>• Touch <strong>4 things</strong> (your desk, sleeves, notebook)</li>
+                <li>• Listen for <strong>3 gentle sounds</strong> nearby</li>
+                <li>• Notice <strong>2 scents</strong> in the air</li>
+                <li>• Take <strong>1 slow, deep breath</strong> out</li>
+              </ul>
+            </div>
+            <div className="rounded-3xl p-6 border border-slate-200 dark:border-white/10 bg-white/75 dark:bg-slate-900/65 flex flex-col justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-400"><HeartHandshake className="w-4 h-4" />School Counsellor / Mentor</div>
+                <h3 className="text-lg font-bold">Want to talk to a real human mentor?</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400">Generate an anonymous handoff code and book a quiet check-in without sharing your full chat history.</p>
+              </div>
+              <button type="button" onClick={onEnter} className="w-full py-2.5 rounded-xl text-sm font-bold bg-[#0F766E] text-white">Go to Mentor Handoff</button>
+            </div>
           </div>
         </section>
-      </main>
+
+        <footer className="border-t border-slate-200/70 dark:border-white/10 py-8 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+          Harbor — Wellbeing support tool, not a substitute for professional medical diagnosis or emergency care.
+        </footer>
+      </div>
     </div>
   );
-};
+}
