@@ -4,6 +4,7 @@ import {
   loadAccounts, loadLanguage, loadSessionEmail, loadTheme,
   saveLanguage, saveSessionEmail, saveTheme,
 } from './utils/storage';
+import { LandingView } from './components/LandingView';
 import { AuthScreen } from './components/AuthScreen';
 import { DesktopSidebar, MobileHeader, MobilePillDock } from './components/Navigation';
 import { HomeView } from './components/HomeView';
@@ -25,6 +26,7 @@ export default function App() {
   const [language, setLanguage] = useState<LanguageMode>(() => loadLanguage());
   const [activeTab, setActiveTab] = useState<AppTab>('chat');
   const [showHome, setShowHome] = useState<boolean>(true);
+  const [showLanding, setShowLanding] = useState<boolean>(true);
   const [miniPlayer, setMiniPlayer] = useState<MiniPlayerState | null>(null);
 
   const [account, setAccount] = useState<StudentAccount | null>(() => {
@@ -52,13 +54,16 @@ export default function App() {
 
   const handleToggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const handleChangeLanguage = (nextLang: LanguageMode) => { setLanguage(nextLang); saveLanguage(nextLang); };
-  const handleSignOut = () => { saveSessionEmail(null); setAccount(null); setActiveTab('chat'); setShowHome(true); };
+  const handleSignOut = () => { saveSessionEmail(null); setAccount(null); setActiveTab('chat'); setShowHome(true); setShowLanding(true); };
   const handleSelectTab = (tab: AppTab) => { setActiveTab(tab); setShowHome(false); };
   const sendAudioCommand = (command: 'toggle' | 'next') => {
     window.dispatchEvent(new CustomEvent('harbor-audio-command', { detail: command }));
   };
 
   if (!account) {
+    if (showLanding) {
+      return <LandingView onEnter={() => setShowLanding(false)} />;
+    }
     return (
       <AuthScreen
         theme={theme}
