@@ -3,33 +3,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  html {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    scroll-behavior: smooth;
-  }
-  .font-display {
-    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-  }
-  .font-mono {
-    font-family: 'JetBrains Mono', monospace;
-  }
+  html { font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; }
+  .font-display { font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif; font-weight: 700; letter-spacing: -0.025em; }
+  .font-mono { font-family: 'JetBrains Mono', monospace; }
 }
 
-/* Sidebar "Harbor" Brand Name: Extra-Bold Gradient */
 aside .font-display {
   font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif !important;
-  font-size: 2.35rem !important;
-  font-weight: 800 !important;
-  line-height: 1.05 !important;
-  letter-spacing: -0.03em !important;
+  font-size: 2.35rem !important; font-weight: 800 !important; line-height: 1.05 !important; letter-spacing: -0.03em !important;
   background: linear-gradient(135deg, #ff5b00 0%, #f59e0b 55%, #7c3aed 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
 
-/* Animated Aurora Mesh Canvas */
 @keyframes harborAuroraShift {
   0%, 100% { background-position: 0% 50%, 100% 0%, 50% 100%; }
   50% { background-position: 20% 25%, 80% 35%, 35% 80%; }
@@ -37,109 +22,53 @@ aside .font-display {
 
 .harbor-canvas {
   background-color: #f8fafc;
-  background-image:
-    radial-gradient(at 8% 6%, rgba(255, 91, 0, 0.11) 0px, transparent 42%),
-    radial-gradient(at 92% 8%, rgba(124, 58, 237, 0.11) 0px, transparent 42%),
-    radial-gradient(at 85% 92%, rgba(16, 185, 129, 0.09) 0px, transparent 44%);
-  background-size: 130% 130%;
-  animation: harborAuroraShift 16s ease-in-out infinite;
-  background-attachment: fixed;
+  background-image: radial-gradient(at 8% 6%, rgba(255,91,0,0.11) 0px, transparent 42%), radial-gradient(at 92% 8%, rgba(124,58,237,0.11) 0px, transparent 42%), radial-gradient(at 85% 92%, rgba(16,185,129,0.09) 0px, transparent 44%);
+  background-size: 130% 130%; animation: harborAuroraShift 16s ease-in-out infinite; background-attachment: fixed;
 }
 
 .dark .harbor-canvas {
   background-color: #070b14;
-  background-image:
-    radial-gradient(at 10% 10%, rgba(255, 91, 0, 0.22) 0px, transparent 48%),
-    radial-gradient(at 90% 14%, rgba(139, 92, 246, 0.28) 0px, transparent 48%),
-    radial-gradient(at 82% 86%, rgba(16, 185, 129, 0.20) 0px, transparent 50%),
-    linear-gradient(145deg, #070b14 0%, #0f172a 100%);
+  background-image: radial-gradient(at 10% 10%, rgba(255,91,0,0.22) 0px, transparent 48%), radial-gradient(at 90% 14%, rgba(139,92,246,0.28) 0px, transparent 48%), radial-gradient(at 82% 86%, rgba(16,185,129,0.20) 0px, transparent 50%), linear-gradient(145deg, #070b14 0%, #0f172a 100%);
   background-attachment: fixed;
 }
 
-/* Frosted Glass Cards & Subtle Inner Reflection */
 .harbor-surface {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  box-shadow:
-    0 12px 32px -12px rgba(15, 23, 42, 0.09),
-    0 2px 6px -2px rgba(15, 23, 42, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: rgba(255,255,255,0.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(226,232,240,0.85);
+  box-shadow: 0 12px 32px -12px rgba(15,23,42,0.09), inset 0 1px 0 rgba(255,255,255,0.8);
 }
 
 .dark .harbor-surface {
-  background: rgba(15, 23, 42, 0.78);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow:
-    0 16px 38px -12px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: rgba(15,23,42,0.78); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.11);
+  box-shadow: 0 16px 38px -12px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.08);
 }
 
-.harbor-surface-subtle {
-  background: rgba(241, 245, 249, 0.85);
-  border: 1px solid #e2e8f0;
-}
+.harbor-surface-subtle { background: rgba(241,245,249,0.85); border: 1px solid #e2e8f0; }
+.dark .harbor-surface-subtle { background: rgba(30,41,59,0.68); border: 1px solid rgba(255,255,255,0.09); }
 
-.dark .harbor-surface-subtle {
-  background: rgba(30, 41, 59, 0.68);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-}
+.harbor-input { background: rgba(255,255,255,0.92); border: 1px solid #cbd5e1; color: #0f172a; transition: border-color 0.2s, box-shadow 0.2s; }
+.harbor-input::placeholder { color: #94a3b8; }
+.harbor-input:focus { outline: none; border-color: #ff5b00; box-shadow: 0 0 0 3px rgba(255,91,0,0.18); }
 
-/* Clean Light & Dark Inputs (Fixes dark-mode black text on login & forms) */
-.harbor-input {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #cbd5e1;
-  color: #0f172a;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
+.dark .harbor-input, .dark input, .dark select, .dark textarea { background-color: rgba(15,23,42,0.85); border-color: rgba(255,255,255,0.14); color: #f1f5f9 !important; }
+.dark .harbor-input::placeholder, .dark input::placeholder, .dark textarea::placeholder { color: #94a3b8 !important; }
+.dark .harbor-input:focus, .dark input:focus, .dark select:focus, .dark textarea:focus { outline: none; border-color: #ff7a2f; box-shadow: 0 0 0 3px rgba(255,122,47,0.22); }
 
-.harbor-input::placeholder {
-  color: #94a3b8;
-}
-
-.harbor-input:focus {
-  outline: none;
-  border-color: #ff5b00;
-  box-shadow: 0 0 0 3px rgba(255, 91, 0, 0.18);
-}
-
-.dark .harbor-input,
-.dark input,
-.dark select,
-.dark textarea {
-  background-color: rgba(15, 23, 42, 0.85);
-  border-color: rgba(255, 255, 255, 0.14);
-  color: #f1f5f9 !important;
-}
-
-.dark .harbor-input::placeholder,
-.dark input::placeholder,
-.dark textarea::placeholder {
-  color: #94a3b8 !important;
-}
-
-.dark .harbor-input:focus,
-.dark input:focus,
-.dark select:focus,
-.dark textarea:focus {
-  outline: none;
-  border-color: #ff7a2f;
-  box-shadow: 0 0 0 3px rgba(255, 122, 47, 0.22);
-}
-
-/* Staggered Card Entrance */
 @keyframes harborFadeUp {
   from { opacity: 0; transform: translateY(12px) scale(0.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-main button.harbor-surface {
-  animation: harborFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+main button.harbor-surface { animation: harborFadeUp 0.45s cubic-bezier(0.22,1,0.36,1) both; }
+
+@keyframes harborWave {
+  0%, 100% { height: 28%; }
+  50% { height: 95%; }
 }
 
-/* Mini-Player Equalizer Wave Bars */
-@keyframes harborWave {
-  0%, 100% { height: 2
+.harbor-wave-bar { animation: harborWave 0.9s ease-in-out infinite; }
+
+.bg-\[\#0F766E\] { background: linear-gradient(135deg, #ff5b00 0%, #ff7a2f 100%) !important; border-color: #ff5b00 !important; color: #ffffff !important; box-shadow: 0 8px 20px -6px rgba(255,91,0,0.45); }
+.text-\[\#0F766E\] { color: #ff5b00 !important; }
+.border-\[\#0F766E\] { border-color: #ff5b00 !important; }
