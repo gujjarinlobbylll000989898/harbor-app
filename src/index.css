@@ -88,6 +88,48 @@ aside .font-display {
   border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
+/* Clean Light & Dark Inputs (Fixes dark-mode black text on login & forms) */
+.harbor-input {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.harbor-input::placeholder {
+  color: #94a3b8;
+}
+
+.harbor-input:focus {
+  outline: none;
+  border-color: #ff5b00;
+  box-shadow: 0 0 0 3px rgba(255, 91, 0, 0.18);
+}
+
+.dark .harbor-input,
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: rgba(15, 23, 42, 0.85);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f1f5f9 !important;
+}
+
+.dark .harbor-input::placeholder,
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+.dark .harbor-input:focus,
+.dark input:focus,
+.dark select:focus,
+.dark textarea:focus {
+  outline: none;
+  border-color: #ff7a2f;
+  box-shadow: 0 0 0 3px rgba(255, 122, 47, 0.22);
+}
+
 /* Staggered Card Entrance */
 @keyframes harborFadeUp {
   from { opacity: 0; transform: translateY(12px) scale(0.985); }
@@ -100,20 +142,4 @@ main button.harbor-surface {
 
 /* Mini-Player Equalizer Wave Bars */
 @keyframes harborWave {
-  0%, 100% { height: 28%; }
-  50% { height: 95%; }
-}
-
-.harbor-wave-bar {
-  animation: harborWave 0.9s ease-in-out infinite;
-}
-
-/* Coral-Orange Brand Accent Overrides */
-.bg-\[\#0F766E\] {
-  background: linear-gradient(135deg, #ff5b00 0%, #ff7a2f 100%) !important;
-  border-color: #ff5b00 !important;
-  color: #ffffff !important;
-  box-shadow: 0 8px 20px -6px rgba(255, 91, 0, 0.45);
-}
-.text-\[\#0F766E\] { color: #ff5b00 !important; }
-.border-\[\#0F766E\] { border-color: #ff5b00 !important; }
+  0%, 100% { height: 2
